@@ -1,0 +1,9 @@
+{
+  "name": "quo-vadis",
+  "version": "0.1.0",
+  "description": "Where are you going? Swipe through family days out and local events, on your own server.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node server.mjs", "test": "node --test" }
+}

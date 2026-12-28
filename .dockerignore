@@ -1,0 +1,7 @@
+.git
+.github
+data
+backups
+test
+docs
+*starter*.json

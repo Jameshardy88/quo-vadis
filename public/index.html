@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quo Vadis</title>
+<meta name="description" content="Where are you going? Swipe through days out and events.">
+<meta name="theme-color" content="#bfe3f5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0d2b3d" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="Vadis"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/192.png"><link rel="apple-touch-icon" href="/icons/180.png">
+<link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head><body>
+<main class="wrap">
+<section id="t-deck"><div class="head"><h1>Quo vadis?</h1><button class="pill" id="addBtn">Add an idea</button></div>
+<div id="hello"></div><div class="scroll" id="deckF"></div><div id="deck"><div class="empty"><h2>Getting your ideas</h2><p>One moment.</p></div></div>
+<div class="act" id="act"><button class="n" id="bNo">No</button><button id="bLater">Not now</button><button class="y" id="bYes">Yes</button></div>
+<div class="sub"><button class="link" id="undo" disabled>Undo</button><span id="left" class="link" style="color:var(--mute)"></span></div></section>
+
+<section id="t-list" hidden><div class="head"><h1>Our list</h1></div><div class="scroll" id="listF"></div><div id="list"></div></section>
+<section id="t-day" hidden><div class="head"><h1>What can we do?</h1></div>
+<div class="fld"><span>When</span><div class="row" id="fWhen"></div><input type="date" id="fDate" aria-label="Pick a date" style="margin-top:8px" hidden></div>
+<div class="fld"><span>Indoors or out</span><div class="row" id="fWx"></div></div>
+<div class="fld"><span>Furthest drive</span><div class="row" id="fDrive"></div></div>
+<div class="fld"><span>Most we'll spend on entry</span><div class="row" id="fCost"></div></div>
+<div class="fld"><span>Who's coming</span><div class="row" id="fWho"></div></div>
+<p id="dayN" class="where" aria-live="polite"></p><div id="dayL"></div></section>
+<section id="t-family" hidden><div class="head"><h1>Family</h1></div><div id="fam"></div></section>
+</main>
+<nav aria-label="Main"><div><button data-t="deck">Swipe</button><button data-t="list">Our list</button><button data-t="day">Plan</button><button data-t="family">Family</button></div></nav>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+</body></html>

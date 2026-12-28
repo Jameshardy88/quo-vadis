@@ -1,0 +1,17 @@
+# For the NAS's Docker app: paste this in as a new Project.
+# It downloads the ready-made image, so nothing is built on the NAS.
+services:
+  quo-vadis:
+    image: ghcr.io/jameshardy88/quo-vadis:latest
+    container_name: quo-vadis
+    restart: unless-stopped
+    ports:
+      # Left number: the "door" on the NAS. Change it if something else uses 3010.
+      - "3010:3010"
+    environment:
+      TZ: Europe/London
+      BACKUP_KEEP: 14
+    volumes:
+      # The folders you made in the Files app.
+      - /volume1/docker/quo-vadis/data:/data
+      - /volume1/docker/quo-vadis/backups:/backups
