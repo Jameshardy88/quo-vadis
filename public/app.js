@@ -152,8 +152,42 @@ const paintFam=()=>{const f=draft,t=uk().d;
  h('div',{class:'box',style:'margin-top:24px'},h('h2',{},'Saved files'),h('p',{class:'small'},'Save everything to one file, or load ideas from one. Loading never replaces what you already have. A saved file has your family details in it, so keep it private.'),
   h('div',{class:'go',style:'margin:0'},h('a',{class:'big alt',style:'background:var(--bg)',href:'/api/export',download:''},'Save a copy'),h('label',{class:'big alt',style:'background:var(--bg);cursor:pointer'},'Load a file',h('input',{id:'imp',type:'file',accept:'.json,application/json',style:'position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0',onchange:async e=>{const x=e.target.files[0];if(!x)return;say('Loading');let n;const ok=await save(async()=>{n=await call('POST','import',new Blob([x]));await load()});if(ok){draft=null;topKey='';draw();say(`Loaded ${n.ideas} idea${n.ideas===1?'':'s'}`+(n.skipped?`. ${n.skipped} were already here.`:''))}e.target.value=''}})))))};
 
+// ---------- weekly search
+const Q={s:null,d:null,models:null,x:0,typed:false};
+const loadSearch=async()=>{const was=Q.s?.running;Q.s=await call('GET','search');if(was&&!Q.s.running)await load();if(!Q.typed)Q.d=null;if(S.tab==='family')paintSearch()};
+// While a search is running, look again every few seconds.
+const watch=()=>{clearTimeout(Q.x);if(S.tab!=='family')return;Q.x=setTimeout(async()=>{try{await loadSearch()}catch{/* try again next time */}if(Q.s?.running)watch()},3000)};
+const drawSearch=async()=>{if(Q.s)paintSearch();try{await loadSearch();if(Q.s.running)watch();if(!Q.models){Q.models=await call('GET','search/models').catch(()=>null);if(Q.models&&S.tab==='family')paintSearch()}}catch{if(!Q.s)$('srch').replaceChildren()}};
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
+const saveSearch=async()=>{const d=Q.d,pages=d.pages.map(p=>p.trim()).filter(Boolean).map(p=>/^https?:\/\//i.test(p)?p:'https://'+p);
+ if(pages.some(p=>!/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(p))){say('One of the page links doesn\'t look right.');return false}
+ return save(async()=>{Q.s=await call('PUT','search',{pages,model:d.model,...(d.forget?{key:null}:d.key.trim()?{key:d.key}:{})});Q.d=null;Q.typed=false})};
+const report=()=>{const l=Q.s.last;if(Q.s.running)return h('div',{class:'tip',role:'status'},(Q.s.step||'Starting')+'. This can take a while. You can close the app and come back.');if(!l)return h('p',{class:'small'},'It hasn\'t run yet.');
+ const got=l.ids.filter(id=>S.ideas.has(id)),bad=l.pages.filter(p=>p.note);
+ return h('div',{},h('p',{},h('b',{},`Last ran ${nice(l.day)} at ${l.time}. `),l.ids.length?`Found ${l.ids.length} new idea${l.ids.length===1?'':'s'}.`:l.ok?'Nothing new this time.':'',l.msg?` ${l.msg}`+(l.ok?'':l.tries<3?' It will try again tomorrow night.':' It will try again next week.'):''),
+  got.length?h('details',{},h('summary',{},'See what it found'),got.map(id=>h('button',{type:'button',class:'link found',onclick:()=>detail(id)},S.ideas.get(id).name))):null,
+  bad.length?h('details',{},h('summary',{},'Notes on your pages'),bad.map(p=>h('p',{class:'small note'},h('b',{},host(p.url)+': '),p.note))):null)};
+const paintSearch=force=>{const s=Q.s;Q.d??={pages:s.pages.length?[...s.pages]:[''],model:s.model,key:'',forget:false};const d=Q.d,ed=k=>v=>{d[k]=v;Q.typed=true};
+ // Don't redraw under someone's fingers.
+ const a=document.activeElement;if(!force&&$('srch').contains(a)&&/INPUT|SELECT/.test(a.tagName)){const r=$('srchR');if(r){r.replaceChildren(report());$('srchGo').disabled=s.running}return}
+ const redo=()=>{Q.typed=true;paintSearch(true)};
+ const model=h('select',{onchange:e=>ed('model')(e.target.value)},h('option',{value:''},'Automatic (best choice)'),(Q.models||[]).map(m=>h('option',{value:m.id},m.name)),d.model&&!(Q.models||[]).some(m=>m.id===d.model)?h('option',{value:d.model},d.model):null);model.value=d.model;
+ $('srch').replaceChildren(h('form',{class:'box',novalidate:true,style:'margin-top:24px',onsubmit:async e=>{e.preventDefault();const b=e.submitter,run=b?.id==='srchGo';b.disabled=true;document.activeElement?.blur();
+   let ok=await saveSearch();if(ok&&run)ok=await save(async()=>{Q.s=await call('POST','search/run')});b.disabled=false;if(!Q.d)paintSearch(true);if(ok){if(run)watch();else say('Saved')}}},
+  h('h2',{},'Weekly search'),h('p',{class:'small'},'Once a week, overnight, this reads the pages below and adds new ideas to Swipe. It\'s free, and it never changes ideas you already have.'),
+  h('div',{id:'srchR'},report()),
+  h('button',{class:'big',type:'submit',id:'srchGo',disabled:s.running},'Search now'),
+  h('h3',{},'Pages to read'),h('p',{class:'small'},'Paste links to "what\'s on" pages near you: councils, tourist boards, museums, farms, zoos, theatres, local news.'),
+  d.pages.map((p,n)=>h('div',{class:'rowp'},h('input',{type:'url',value:p,'aria-label':`Page ${n+1}`,placeholder:'https://',autocapitalize:'none',oninput:e=>{d.pages[n]=e.target.value;Q.typed=true}}),h('button',{class:'rm',type:'button','aria-label':`Remove page ${n+1}`,onclick:()=>{d.pages.splice(n,1);redo()}},'Remove'))),
+  d.pages.length<20?h('button',{type:'button',class:'link',onclick:()=>{d.pages.push('');redo();$('srch').querySelector('.rowp:last-of-type input')?.focus()}},'Add a page'):null,
+  h('h3',{},'OpenRouter key'),h('p',{class:'small'},'A free account at ',h('a',{href:'https://openrouter.ai/settings/keys',target:'_blank',rel:'noopener'},'openrouter.ai'),' gives you a key. It stays on your NAS. Only words from the web pages are sent, never your family\'s details.'),
+  h('input',{type:'password',autocomplete:'off','aria-label':'OpenRouter key',placeholder:s.hasKey&&!d.forget?'Key saved. Paste a new one to change it':'sk-or-...',value:d.key,oninput:e=>{ed('key')(e.target.value);d.forget=false}}),
+  s.hasKey&&!d.forget?h('button',{type:'button',class:'link',style:'color:var(--red)',onclick:()=>{d.forget=true;d.key='';redo()}},'Remove the key'):d.forget?h('p',{class:'small'},'The key will be removed when you save.'):null,
+  h('h3',{},'Free model'),h('p',{class:'small'},'If the one you choose is busy, it tries another free one.'),model,
+  h('button',{class:'big alt',type:'submit',style:'background:var(--bg);margin-top:16px'},'Save search settings')))};
+
 // ---------- wiring
-const go=t=>{if(S.tab==='family'&&t!=='family')draft=null;S.tab=t;scrollTo(0,0);draw()};
+const go=t=>{if(S.tab==='family'&&t!=='family'){draft=null;Q.d=null;Q.typed=false}S.tab=t;scrollTo(0,0);draw();if(t==='family')drawSearch()};
 const draw=()=>{for(const t of['deck','list','day','family'])$('t-'+t).hidden=t!==S.tab;document.querySelectorAll('nav button').forEach(b=>b.dataset.t===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));({deck:drawDeck,list:drawList,day:drawDay,family:drawFam})[S.tab]()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 $('bNo').onclick=()=>fly('no');$('bYes').onclick=()=>fly('yes');$('bLater').onclick=()=>fly('later');$('addBtn').onclick=()=>edit(null);
@@ -162,5 +196,5 @@ $('fDate').onchange=e=>{if(e.target.value){S.day.date=e.target.value;S.day.who=n
 addEventListener('keydown',e=>{if(S.tab!=='deck'||dlg.open||e.target.closest('input,textarea,select'))return;if(e.key==='ArrowRight')fly('yes');if(e.key==='ArrowLeft')fly('no')});
 const refresh=async()=>{try{await load();draw()}catch(e){if(!S.ready){$('deck').replaceChildren(h('div',{class:'empty'},h('h2',{},'Can\'t load the ideas'),h('p',{},e.message),h('button',{class:'big',onclick:refresh},'Try again')));$('act').hidden=true}}};
 // Picks up changes made on another phone when you come back to the app.
-addEventListener('visibilitychange',()=>{if(!document.hidden&&!flying&&!dlg.open)refresh()});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&!flying&&!dlg.open){refresh();if(S.tab==='family')drawSearch()}});
 draw();refresh();

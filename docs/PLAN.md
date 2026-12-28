@@ -4,19 +4,21 @@
 
 Swipe, shortlist, plan a day, family settings, editing, photos, save and load a file, daily backups.
 
-## Next: free weekly search
+## Done: free weekly search
 
-- Runs on the NAS once a week. No paid web search.
-- Reads a list of "what's on" pages that the family can edit in the app (councils, tourist boards, museums, farms, zoos, theatres, National Trust, local news).
-- A free OpenRouter model turns each page into ideas. Without credit the free allowance is about 50 requests a day, so keep a run well under that. Free models come and go: allow a choice, retry later, and fall back to another.
-- Check every price, date and link against the page's own text. If it isn't there, leave it blank so the app says "Check price".
-- Send only public page text. Never send names, dates of birth or the postcode.
-- Never change a field listed in an idea's `edited`, never touch `choices`, and skip anything already saved or rejected.
-- Fetch a picture from the event's own page and save it in `data/photos`.
-- The OpenRouter key is typed into the app's settings on the NAS. It never goes in the code or into a chat.
-- Show when it last ran and what it found, with a "Search now" button.
+Settings are on the Family page. The code is in `lib/search.mjs` (the run), `lib/web.mjs` (reading pages) and `lib/check.mjs` (checking facts).
 
-## Then: Corkboard link
+- Runs overnight once a week. If the free models are all busy it tries again the next night, up to three times.
+- Reads up to 20 pages the family chose. Two kinds of request: one per page to list ideas, then one for every three new ideas to fill in details from each idea's own page.
+- Stops at 30 requests a run and 40 a day, because the free allowance is about 50 and failed requests count.
+- A price, date, age, postcode or number that isn't in the page's own words is left blank. If a date can't be confirmed, the idea is left out.
+- It only ever adds. Anything already saved or rejected is skipped, so saved ideas are never changed.
+- Only public page text is sent. The key stays in the `data` folder and is left out of saved copies.
+- Pages on the home network are refused.
+
+Some sites block apps or build their pages with code, so they can't be read. The Family page says which.
+
+## Next: Corkboard link
 
 Follow the way Corkboard links to Forkcast (`src/lib/server/connect/forkcast.ts` there): Quo Vadis stays a separate app and answers `GET /api/household` with `{"app":"quo-vadis", ...}`.
 

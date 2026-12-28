@@ -48,3 +48,7 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(480px,
 .box input{background:var(--bg)}.rowf{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-bottom:10px}.rowf.hol{grid-template-columns:repeat(4,1fr)}.rowf.hol>:first-child{grid-column:span 3}.rowf.hol>label+button~label{grid-column:span 2}.rowf label{font-size:14px;font-weight:600}
 .rm{min-height:46px;color:var(--red);font-weight:700;padding:0 6px}.tip{background:#ffc929;color:#2b2200;border-radius:16px;padding:12px 16px;margin-bottom:12px;font-weight:600}.tip button{color:inherit;text-decoration:underline;font-weight:700;padding:0;min-height:32px}
 .hol+.hol{border-top:1px solid var(--line);padding-top:10px}
+
+#srch h3{font-size:18px;margin:20px 0 4px}#srch select{background:var(--bg)}#srch summary{font-weight:700;color:var(--sea);min-height:44px;padding:10px 0;cursor:pointer}
+.rowp{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}.found{display:block;text-align:left;width:100%}.box .note{margin-bottom:8px;overflow-wrap:anywhere}
+.big:disabled{opacity:.5;cursor:default}

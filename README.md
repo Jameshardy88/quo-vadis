@@ -6,13 +6,14 @@
 - **Real price for your family**, worked out from the ticket prices and everyone's age on the day.
 - **Plan a day** by date, drive time, budget, indoors or out, and who's coming. It knows about school days.
 - **Parent details:** pushchairs, baby changing, food, parking and booking.
+- **Free weekly search** of the "what's on" pages you choose, with prices and dates checked against the page.
 - **Yours to edit.** Fix any detail, add photos, add your own ideas.
 
 ## Private by design
 
 No family details are in this code. Names, dates of birth, postcode, ideas and swipes are saved only in your `data` folder. There is no login, so **don't put it on the open internet**: keep it on your home network or behind something like Tailscale.
 
-The one outside service it uses is [postcodes.io](https://postcodes.io), which turns postcodes into map positions for rough drive times.
+It uses [postcodes.io](https://postcodes.io) to turn postcodes into map positions for rough drive times. If you turn on the weekly search, it also reads the web pages you list and sends their words to a free model on [OpenRouter](https://openrouter.ai). No family details are sent.
 
 ## Install
 
@@ -26,5 +27,4 @@ Fonts: Grandstander and Figtree, under the SIL Open Font License (copies in `pub
 
 ## Still to come
 
-1. A free weekly search for new ideas
-2. A link to Corkboard: shortlist, calendar and home screen
+A link to Corkboard: shortlist, calendar and home screen

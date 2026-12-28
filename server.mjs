@@ -5,7 +5,9 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './lib/store.mjs';
 import { lookUp, placeIdeas } from './lib/geo.mjs';
-import { okId } from './lib/clean.mjs';
+import { okId, okKey } from './lib/clean.mjs';
+import { publicFetch } from './lib/web.mjs';
+import { makeSearch } from './lib/search.mjs';
 import { clock } from './public/logic.js';
 
 const PUBLIC = join(fileURLToPath(new URL('.', import.meta.url)), 'public');
@@ -16,10 +18,12 @@ const SAFE = {
 };
 class Oops extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
-export function makeApp({ dataDir, zone = 'Europe/London', fetcher = fetch }) {
+export function makeApp({ dataDir, zone = 'Europe/London', fetcher = fetch, web = publicFetch, wait }) {
   const store = openStore(dataDir);
   const today = () => clock(zone).day;
   const place = () => placeIdeas(store, fetcher).catch((e) => console.warn('Could not look up postcodes yet:', e.message));
+
+  const search = makeSearch({ store, fetcher, web, zone, place, wait });
 
   const body = async (req, max) => {
     const parts = []; let n = 0;
@@ -48,6 +52,18 @@ export function makeApp({ dataDir, zone = 'Europe/London', fetcher = fetch }) {
       }
       const family = store.saveFamily(f); place();
       return { family, note };
+    }
+    if (what === 'search') {
+      if (!id && m === 'GET') return search.view();
+      if (!id && m === 'PUT') {
+        const d = await json(req), was = store.search(), key = typeof d.key === 'string' ? d.key.trim() : d.key;
+        if (key && !okKey(key)) throw new Oops(400, "That key doesn't look right. It should start with sk-or-");
+        // No key sent means keep the one we have. null means forget it.
+        store.saveSearch({ pages: d.pages, model: d.model, key: key === null ? '' : key || was.key });
+        return search.view();
+      }
+      if (id === 'models' && m === 'GET') { try { return await search.models(); } catch { throw new Oops(502, "Couldn't get the list of free models. Automatic still works."); } }
+      if (id === 'run' && m === 'POST') { if (!search.ready()) throw new Oops(400, 'Add a page and your OpenRouter key first.'); search.start(); return search.view(); }
     }
     if (what === 'ideas') {
       if (m === 'POST') { const n = store.addIdea(await json(req), today()); if (!n) throw new Oops(400, 'It needs a name.'); store.choose(n, { v: 'yes', at: today() }); await place(); return { id: n }; }
@@ -84,7 +100,7 @@ export function makeApp({ dataDir, zone = 'Europe/London', fetcher = fetch }) {
       else res.end();
     }
   });
-  return { server, store, place, today };
+  return { server, store, place, today, search };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -97,8 +113,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const f = app.store.family();
     if (f?.postcode && typeof f.lat !== 'number') try { const p = (await lookUp([f.postcode])).get(f.postcode); if (p) app.store.saveFamily({ ...app.store.family(), ...p }); } catch { /* next hour */ }
     if (last !== app.today()) try { app.store.backup(BACKUP_DIR, app.today(), Number(BACKUP_KEEP) || 14); last = app.today(); } catch (e) { console.error('Backup failed:', e.message); }
+    app.search.tick();
   };
   app.server.listen(Number(PORT), () => console.log(`Quo Vadis is ready on port ${PORT}`));
   chores(); setInterval(chores, 3_600_000).unref();
-  for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { app.server.close(() => { app.store.close(); process.exit(0); }); setTimeout(() => process.exit(0), 3000).unref(); });
+  for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { app.search.stop(); app.server.close(() => { app.store.close(); process.exit(0); }); setTimeout(() => process.exit(0), 3000).unref(); });
 }
