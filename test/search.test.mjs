@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeApp } from '../server.mjs';
-import { backedUp, dateOn, factOn, findName, same, ticketsOn, tidy } from '../lib/check.mjs';
-import { isPublic, publicFetch, readPage } from '../lib/web.mjs';
+import { backedUp, dateOn, factOn, findName, same, seasonal, ticketsOn, tidy } from '../lib/check.mjs';
+import { isPublic, mainPart, publicFetch, readPage } from '../lib/web.mjs';
 import { freeModels, searchDue } from '../lib/search.mjs';
 import { plus } from '../public/logic.js';
 
@@ -140,4 +140,10 @@ test('stops politely when it cannot go on', async () => {
 test("a neighbour's price does not count, but a date above the name does", () => {
   const d = backedUp({ start: '2027-04-03', end: '2027-04-03', tickets: [{ from: 0, to: 120, price: 4 }], priceNote: '£4 each' }, 'Egg Hunt. Lots of fun.', T, 'Entry £4 each. 3 April. Egg Hunt. Lots of fun.');
   assert.equal(d.start, '2027-04-03'); assert.deepEqual(d.tickets, []); assert.equal(d.priceNote, '');
+});
+test('skips menus, prices in words, and undated seasonal events', () => {
+  assert.doesNotMatch(readPage(mainPart('<div>Faraway Castle</div><main id="m"><h2>Egg Hunt</h2></main><p>Foot</p>'), 'https://example.org/').text, /Faraway|Foot/);
+  assert.match(mainPart('<p>No main part</p>'), /No main/);
+  assert.equal(backedUp({ priceNote: 'fifteen' }, 'Adults fifteen pounds', T).priceNote, '');
+  assert.ok(seasonal('Festive Fun')); assert.ok(!seasonal('Farm Park'));
 });
