@@ -1,4 +1,5 @@
-import { plus, gap, clock, costFor, ticketWords, suitsWho, atSchool, schoolDay, openOn, couldGo, driveMins, ageOn } from './logic.js';
+import { plus, gap, clock, costFor, ticketWords, suitsWho, atSchool, schoolDay, openOn, couldGo, driveMins, ageOn, lastWent, justDone } from './logic.js';
+import { SIMPLE } from './simple.js';
 
 const $=i=>document.getElementById(i);
 const h=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p){if(p[a]==null||p[a]===false)continue;if(a.startsWith('on'))e.addEventListener(a.slice(2),p[a]);else if(a==='class')e.className=p[a];else e.setAttribute(a,p[a]===true?'':p[a])}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
@@ -7,12 +8,12 @@ const uk=()=>{const c=clock(S.zone);return{d:c.day,t:c.time}};
 const FAM={adults:2,children:[],holidays:[],postcode:''};
 const fam=()=>S.fam||FAM;
 const drive=i=>driveMins(i,fam());
-const driveT=i=>{const d=drive(i);return d==null?'':`About ${d} mins`};
+const driveT=i=>{const d=drive(i);return d==null?'':d===0?'':`About ${d} mins`};
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 const nice=s=>new Date(s+'T12:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 const money=n=>n===0?'Free':'£'+(Number.isInteger(n)?n:n.toFixed(2));
 const total=(i,kids)=>costFor(i,fam(),i.start>uk().d?i.start:uk().d,kids);
-const cost=(i,kids)=>{const n=total(i,kids);return n==null?'Check price':n===0?'Free entry':'About '+money(n)+(kids?'':' for us all')};
+const cost=(i,kids)=>{const n=total(i,kids);return n==null?'Check price':n===0?(i.url?'Free entry':'Free'):'About '+money(n)+(kids?'':' for us all')};
 const suitT=i=>{const c=fam().children;if(!c.length)return'';const w=suitsWho(i,c,uk().d);return w.length===c.length?(c.length===2?'Good for both':'Good for everyone'):w.length?'Best for '+list(w.map(x=>x.name)):'May not suit their ages yet'};
 const setting={indoor:'Indoors',outdoor:'Outdoors',both:'Indoors and out'};
 const over=i=>i.end&&i.end<uk().d;
@@ -23,6 +24,13 @@ const okImg=u=>typeof u==='string'&&/^[\w-]+\.(jpg|png|webp)$/.test(u);
 
 // little drawn scenes for ideas with no photo (fixed artwork, no outside text)
 const M={
+swim:'<path d="M0 150h400v150H0z" fill="#2c8fc4"/><path d="M0 176q25-16 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0M0 238q25-16 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0" fill="none" stroke="#fff" stroke-width="6" opacity=".6"/><ellipse cx="200" cy="164" rx="70" ry="38" fill="#ffc929"/><circle cx="246" cy="112" r="32" fill="#ffc929"/><circle cx="256" cy="104" r="6" fill="#11303f"/><path d="M274 110l30 8-28 10z" fill="#e07a1f"/><path d="M160 150q30 30 66 4-10 36-40 32-22-4-26-36z" fill="#e7b93b"/>',
+swing:'<path d="M90 222l44-150M178 222L134 72M222 222l44-150M310 222L266 72" stroke="#d43a2f" stroke-width="12" stroke-linecap="round"/><path d="M128 72h144" stroke="#d43a2f" stroke-width="14" stroke-linecap="round"/><path d="M178 74l-8 98M226 74l-8 98" stroke="#11303f" stroke-width="5"/><path d="M158 170h72v12h-72z" fill="#0b6a96"/>',
+tree:'<path d="M86 222v-50M200 222v-60M314 222v-50" stroke="#6b4524" stroke-width="16"/><path d="M200 48l64 122H136z" fill="#2f8a44"/><path d="M86 88l50 92H36zM314 88l50 92H264z" fill="#3a9c50"/>',
+bike:'<circle cx="132" cy="176" r="44" fill="none" stroke="#11303f" stroke-width="10"/><circle cx="268" cy="176" r="44" fill="none" stroke="#11303f" stroke-width="10"/><path d="M132 176l40-66h72l-46 66zM172 110l26 66M268 176l-32-90h24M156 96h34" fill="none" stroke="#d43a2f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>',
+ball:'<circle cx="200" cy="146" r="72" fill="#fff"/><path d="M200 74a72 72 0 0 1 62 36l-62 36zM262 182a72 72 0 0 1-62 36v-72zM138 182a72 72 0 0 1 0-72l62 36z" fill="#d43a2f"/><path d="M262 110a72 72 0 0 1 0 72l-62-36z" fill="#ffc929"/><circle cx="200" cy="146" r="13" fill="#0b6a96"/>',
+book:'<path d="M200 96q-50-30-116-14v124q66-14 116 14 50-28 116-14V82q-66-16-116 14z" fill="#fff" stroke="#0b6a96" stroke-width="10" stroke-linejoin="round"/><path d="M200 98v120" stroke="#0b6a96" stroke-width="6"/><path d="M108 112q34-6 68 8M108 138q34-6 68 8M108 164q34-6 68 8M292 112q-34-6-68 8M292 138q-34-6-68 8M292 164q-34-6-68 8" fill="none" stroke="#a9c5d3" stroke-width="6"/>',
+cake:'<path d="M144 146h112l-16 76h-80z" fill="#0b6a96"/><path d="M168 148l6 72M200 148v72M232 148l-6 72" stroke="#7fd0f5" stroke-width="5"/><path d="M130 148q-8-34 26-40 8-40 46-38 36 0 42 38 34 6 26 40z" fill="#fff"/><circle cx="200" cy="64" r="13" fill="#d43a2f"/><path d="M164 122l10 6M200 104l10-6M226 128l10-6M192 132l8 4" stroke="#d43a2f" stroke-width="6" stroke-linecap="round"/>',
 croc:'<path d="M60 205q30-32 80-30l90-4q20-34 44-12l66 18q22 8 4 20l-92 14H120q-34 4-60-6z" fill="#3f8f4a"/><path d="M262 206h88l-8 8-9-6-9 8-9-7-9 8-9-7-9 8-9-7-9 5z" fill="#fff"/><circle cx="268" cy="166" r="9" fill="#ffc929"/><circle cx="270" cy="166" r="4" fill="#11303f"/><path d="M110 176l10-14 10 13 12-14 10 13 12-14 10 12 12-13 8 12" fill="#2f7239"/>',
 owl:'<path d="M145 130q0-62 55-62t55 62v44q0 44-55 44t-55-44z" fill="#9a5f2c"/><path d="M148 84l12-30 24 20zM252 84l-12-30-24 20z" fill="#7d4a1f"/><circle cx="178" cy="116" r="24" fill="#fff"/><circle cx="222" cy="116" r="24" fill="#fff"/><circle cx="180" cy="117" r="11" fill="#11303f"/><circle cx="220" cy="117" r="11" fill="#11303f"/><path d="M192 132h16l-8 17z" fill="#ffc929"/><path d="M90 216h220v12H90z" fill="#5b3a1d"/><path d="M176 164q24 20 48 0v32q-24 18-48 0z" fill="#e2b987"/>',
 tiger:'<circle cx="152" cy="84" r="22" fill="#e07a1f"/><circle cx="248" cy="84" r="22" fill="#e07a1f"/><circle cx="200" cy="140" r="74" fill="#f49329"/><ellipse cx="200" cy="172" rx="38" ry="28" fill="#fff"/><circle cx="174" cy="130" r="9" fill="#11303f"/><circle cx="226" cy="130" r="9" fill="#11303f"/><path d="M190 158h20l-10 12z" fill="#d43a2f"/><path d="M200 66v30M182 70l4 24M218 70l-4 24M128 136l26 4M128 156l26-2M272 136l-26 4M272 156l-26-2" stroke="#11303f" stroke-width="8" stroke-linecap="round"/>',
@@ -45,7 +53,7 @@ let sync=0;
 const load=async()=>{const n=++sync,j=await call('GET','state');if(n!==sync||busy.size)return;S.zone=j.zone;S.fam=j.family;S.ideas=new Map(Object.entries(j.ideas));S.ch=new Map(Object.entries(j.choices));S.ready=true};
 const busy=new Set();
 const choose=async(id,v,extra={})=>{if(busy.has(id))return;busy.add(id);sync++;const old=S.ch.get(id)||null;
- const doc={v,at:uk().d,...(v==='later'?{until:plus(uk().d,56)}:{}),...extra};
+ const doc={v,at:uk().d,...(old?.last?{last:old.last}:{}),...(v==='later'?{until:plus(uk().d,56)}:{}),...extra};
  if(v)S.ch.set(id,doc);else S.ch.delete(id);draw();
  const ok=await save(()=>v?call('PUT','choices/'+id,doc):call('DELETE','choices/'+id));
  busy.delete(id);if(!ok){old?S.ch.set(id,old):S.ch.delete(id);draw()}return ok};
@@ -53,7 +61,7 @@ const state=id=>{const c=S.ch.get(id);if(!c)return'new';if(c.v==='later'&&c.unti
 
 // ---------- swipe deck
 const DF=[['all','Everything'],['limited','Limited time'],['free','Free'],['in','Indoors'],['near','Within 20 mins'],['all4','Suits all the kids']];
-const LF=[['yes','Shortlist'],['later','Not now'],['been','Been there'],['no','Said no']];
+const LF=[['yes','Shortlist'],['fav','Favourites'],['later','Not now'],['been','Been there'],['no','Said no']];
 const deck=()=>{const f=S.df;return[...S.ideas].filter(([id,i])=>state(id)==='new'&&!over(i)&&couldGo(i,fam().children,fam().holidays,uk().d)&&(f==='all'||f==='limited'&&i.end||f==='free'&&total(i)===0||f==='in'&&i.setting!=='outdoor'||f==='near'&&drive(i)!=null&&drive(i)<=20||f==='all4'&&suitsWho(i,fam().children,uk().d).length===fam().children.length))
  .sort(([,a],[,b])=>{const k=i=>i.end&&!(i.start>uk().d)?Math.min(gap(uk().d,i.end),60):60+(drive(i)??60);return k(a)-k(b)})};
 const chips=(el,opts,cur,cb)=>el.replaceChildren(...opts.map(([v,t])=>h('button',{class:'pill','aria-pressed':String(v===cur),onclick:()=>cb(v)},t)));
@@ -74,11 +82,12 @@ const drawDeck=()=>{chips($('deckF'),DF.filter(([v])=>v!=='all4'||fam().children
  $('deck').replaceChildren(...(d[1]?[card(...d[1],true)]:[]),card(...d[0]))};
 
 // ---------- lists
+const went=id=>lastWent(S.ch.get(id)?.last,uk().d);
 const item=(id,i,note,kids)=>h('button',{class:'item',onclick:()=>detail(id)},pic(i),h('span',{class:'b'},h('h3',{},i.name),h('small',{},[i.place,driveT(i).replace('About','about')].filter(Boolean).join(', ')),h('span',{class:'k'},cost(i,kids)),(note||flag(i))?h('small',{},note||flag(i)):null));
 const drawList=()=>{chips($('listF'),LF.map(([v,t])=>[v,`${t} (${[...S.ideas].filter(([id])=>state(id)===v).length})`]),S.lf,v=>{S.lf=v;draw()});
- const l=[...S.ideas].filter(([id])=>state(id)===S.lf).sort(([,a],[,b])=>(over(a)?1:0)-(over(b)?1:0)||(a.end||'9').localeCompare(b.end||'9')||(drive(a)??999)-(drive(b)??999));
+ const l=[...S.ideas].filter(([id])=>state(id)===S.lf).sort(([m,a],[n,b])=>(over(a)?1:0)-(over(b)?1:0)||(S.lf==='fav'?(S.ch.get(m).last||'').localeCompare(S.ch.get(n).last||''):0)||(a.end||'9').localeCompare(b.end||'9')||(drive(a)??999)-(drive(b)??999));
  const R={love:'Loved it',ok:'It was OK',never:'Not again'};
- $('list').replaceChildren(...(l.length?l.map(([id,i])=>item(id,i,over(i)?'This has finished':S.lf==='been'?R[S.ch.get(id).rate]:'')):[h('div',{class:'empty'},h('h2',{},'Nothing here yet'),h('p',{},S.lf==='yes'?'Swipe yes on something and it will wait for you here.':'Ideas will show up here as you sort them.'))]))};
+ $('list').replaceChildren(...(l.length?l.map(([id,i])=>item(id,i,over(i)?'This has finished':S.lf==='fav'?went(id)||'Not done since you added it':S.lf==='been'?[R[S.ch.get(id).rate],went(id)].filter(Boolean).join('. '):'')):[h('div',{class:'empty'},h('h2',{},'Nothing here yet'),h('p',{},S.lf==='yes'?'Swipe yes on something and it will wait for you here.':S.lf==='fav'?'Tap Simple ideas for everyday things to do, or open any idea and tap Do again.':'Ideas will show up here as you sort them.'))]))};
 
 // ---------- day picker
 const drawDay=()=>{const D=S.day,t=uk(),F=fam();if(!D.when)D.when=t.t>='15:00'?'tom':'today';
@@ -93,10 +102,10 @@ const drawDay=()=>{const D=S.day,t=uk(),F=fam();if(!D.when)D.when=t.t>='15:00'?'
  $('fWho').replaceChildren(...F.children.map((c,n)=>h('button',{class:'pill','aria-pressed':String(who.includes(n)),onclick:()=>{D.who=who.includes(n)?who.filter(x=>x!==n):[...who,n].sort();draw()}},c.name)),
   ...(school&&pupils.length?[h('p',{class:'small',style:'flex-basis:100%;margin:0'},`It's a school day for ${list(pupils.map(c=>c.name))}.`)]:[]));
  const l=[...S.ideas].map(([id,i])=>({id,i,s:state(id),o:openOn(i,d,{day:t.d,time:t.t},drive(i)),k:suitsWho(i,kids,d).length,c:total(i,kids)}))
- .filter(({id,i,s,o,k,c})=>o!=='no'&&s!=='no'&&S.ch.get(id)?.rate!=='never'&&(D.wx==='any'||i.setting==='both'||i.setting===(D.wx==='in'?'indoor':'outdoor'))&&(D.drive===999||drive(i)!=null&&drive(i)<=D.drive)&&(D.cost===999||c!=null&&c<=D.cost)&&(!kids.length||k))
- .sort((a,b)=>{const k=x=>(x.s==='yes'?0:4)+(x.k<kids.length?2:0)+(x.o==='check'?1:0);return k(a)-k(b)||(drive(a.i)??999)-(drive(b.i)??999)});
+ .filter(({id,i,s,o,k,c})=>o!=='no'&&s!=='no'&&S.ch.get(id)?.rate!=='never'&&(D.wx==='any'||i.setting==='both'||i.setting===(D.wx==='in'?'indoor':'outdoor'))&&(D.drive===999||(drive(i)==null?s==='fav':drive(i)<=D.drive))&&(D.cost===999||c!=null&&c<=D.cost)&&(!kids.length||k))
+ .sort((a,b)=>{const k=x=>(['yes','fav'].includes(x.s)?0:4)+(justDone(S.ch.get(x.id)?.last,d)?8:0)+(x.k<kids.length?2:0)+(x.o==='check'?1:0);return k(a)-k(b)||(drive(a.i)??999)-(drive(b.i)??999)});
  $('dayN').textContent=S.ready?`${l.length} idea${l.length===1?'':'s'} for ${nice(d)}`:'Getting your ideas';
- $('dayL').replaceChildren(...l.map(({id,i,s,o})=>item(id,i,[s==='yes'?'On your shortlist':'',o==='check'?'Check it\'s open that day':'',i.end&&gap(t.d,i.end)<=14?flag(i):''].filter(Boolean).join('. ')||suitT(i),kids.length===F.children.length?undefined:kids)),
+ $('dayL').replaceChildren(...l.map(({id,i,s,o})=>item(id,i,[s==='yes'?'On your shortlist':s==='fav'?'A favourite':'',went(id),o==='check'?'Check it\'s open that day':'',i.end&&gap(t.d,i.end)<=14?flag(i):''].filter(Boolean).join('. ')||suitT(i),kids.length===F.children.length?undefined:kids)),
  ...(l.length||!S.ready?[]:[h('div',{class:'empty'},h('h2',{},'Nothing fits'),h('p',{},d===t.d?'It may be too late in the day. Try tomorrow, or a longer drive.':'Try a longer drive or a bigger budget.'))]))};
 
 // ---------- details, edit, add
@@ -107,12 +116,17 @@ const detail=id=>{const i=S.ideas.get(id);if(!i)return;const s=state(id),f=flag(
  const rows=[['Price for us',[cost(i),i.priceUs==null?ticketWords(i):'',i.priceNote].filter(Boolean).join('. ')],['Times',i.hours],['When',i.end?(i.start?nice(i.start)+' to ':'Until ')+nice(i.end):''],['Who for',[suitT(i),i.ageMin!=null&&i.ageMax!=null&&(i.ageMin>0||i.ageMax<17)?`ages ${i.ageMin} to ${i.ageMax}`:''].filter(Boolean).join(', ')],['Drive',driveT(i)],['Booking',i.book],['Parking',i.parking],['Pushchair',i.buggy],['Toilets',i.toilets],['Baby changing',i.change],['Food',i.food],['Good to know',i.tip],['Our notes',i.notes]];
  const opt=['Booking','Pushchair','Toilets','Baby changing','Food'];
  const set=(v,x)=>async()=>{if(await choose(id,v,x))detail(id)};const c=S.ch.get(id);
+ const fav=s==='fav',keep={...(c?.rate&&c.rate!=='never'?{rate:c.rate}:{})},day=h('input',{type:'date',max:uk().d,'aria-label':'Last done',style:'width:auto'});day.value=c?.last||'';
+ const visit=async last=>{if(await choose(id,fav?'fav':'been',{...(fav?keep:c?.rate?{rate:c.rate}:{}),last})){detail(id);say(last?'Saved':'Date removed')}};
+ day.onchange=()=>{if(day.value<=uk().d)visit(day.value||undefined);else day.value=c?.last||''};
  const p=pic(i,'pic dpic');p.append(h('button',{class:'x',onclick:shut},'Close'));if(f)p.append(h('span',{class:'flag'},over(i)?'Finished':f));
  show(p,h('div',{class:'wrap'},h('h2',{style:'font-size:32px'},i.name),h('div',{class:'where'},i.place),h('p',{},i.blurb),
  h('div',{class:'go'},safe(i.url)?h('a',{class:'big',href:i.url,target:'_blank',rel:'noopener'},'Open the website'):null,i.postcode?h('a',{class:'big alt',href:'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(i.name+' '+i.postcode),target:'_blank',rel:'noopener'},'Get directions'):null),
- h('dl',{class:'dl'},rows.filter(([k,v])=>v||opt.includes(k)).map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{class:v?'':'q'},v||'Not found yet, check the website')))),
+ h('dl',{class:'dl'},rows.filter(([k,v])=>v||(i.url||i.source!=='us')&&opt.includes(k)).map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{class:v?'':'q'},v||'Not found yet, check the website')))),
  h('div',{class:'row'},h('button',{class:'pill','aria-pressed':String(s==='yes'),onclick:set(s==='yes'?null:'yes')},s==='yes'?'On the shortlist':'Add to shortlist'),h('button',{class:'pill','aria-pressed':String(s==='later'),onclick:set(s==='later'?null:'later')},'Not now'),h('button',{class:'pill','aria-pressed':String(s==='no'),onclick:set(s==='no'?null:'no')},'No')),
- h('div',{class:'fld',style:'margin-top:16px'},h('span',{},'Been there?'),h('div',{class:'row'},[['love','Loved it'],['ok','It was OK'],['never','Not again']].map(([r,t])=>{const on=s==='been'&&c.rate===r;return h('button',{class:'pill','aria-pressed':String(on),onclick:set(on?'yes':'been',on?{}:{rate:r})},t)}))),
+ h('div',{class:'fld',style:'margin-top:16px'},h('span',{},'Our favourites'),h('div',{class:'row'},h('button',{class:'pill','aria-pressed':String(fav),onclick:set(fav?(c.last||c.rate?'been':'yes'):'fav',keep)},fav?'A favourite':'Do again'),c?.last===uk().d?null:h('button',{class:'pill',onclick:()=>visit(uk().d)},'We did it today')),
+  c?.last?h('label',{class:'went'},went(id)+'. Change the date:',day):null),
+ h('div',{class:'fld',style:'margin-top:16px'},h('span',{},'Been there?'),h('div',{class:'row'},[['love','Loved it'],['ok','It was OK'],['never','Not again']].map(([r,t])=>{const on=(s==='been'||fav)&&c.rate===r;return h('button',{class:'pill','aria-pressed':String(on),onclick:set(fav&&r!=='never'?'fav':on?'yes':'been',on?{}:{rate:r})},t)}))),
  h('div',{class:'go'},h('button',{class:'big alt',onclick:()=>edit(id)},'Edit these details'),i.source==='us'?h('button',{class:'big alt',style:'color:var(--red)',onclick:e=>{const b=e.currentTarget;if(b.dataset.sure)save(async()=>{await call('DELETE','ideas/'+id);await load();shut();draw();say('Deleted')});else{b.dataset.sure=1;b.textContent='Tap again to delete for good'}}},'Delete this idea'):null),
  h('p',{class:'small'},i.source==='us'?'Added by you. ':`Last checked ${nice(i.checked)}. Prices and times can change, so look at the website before you set off. `,i.credit?'Photo: ':'',i.credit?(safe(i.creditUrl)?h('a',{href:i.creditUrl,target:'_blank',rel:'noopener'},i.credit):i.credit):null,i.credit?' (cropped)':'')))};
 const F=[['name','Name','text'],['place','Where','text'],['blurb','What it is','area'],['url','Website link (starts https://)','url'],['priceUs','Total price for us, in £ (blank to work it out from the ticket prices)','number'],['priceNote','Price notes','text'],['hours','Times','text'],['start','Starts on (if limited)','date'],['end','Ends on (if limited)','date'],['postcode','Postcode (for the drive time)','text'],['driveUs','Drive in minutes (blank to estimate it)','number'],['setting','Indoors or out','sel',setting],['ageMin','Good from age','number'],['ageMax','Good up to age','number'],['book','Booking','text'],['parking','Parking','text'],['buggy','Pushchair','text'],['toilets','Toilets','text'],['change','Baby changing','text'],['food','Food','text'],['notes','Our notes','area']];
@@ -130,6 +144,17 @@ const edit=id=>{const i=id?S.ideas.get(id):{setting:'both'};if(!i)return;const v
  b.disabled=false;b.textContent='Save';if(ok){topKey='';draw();say(id?'Saved':'Added to your shortlist');id?detail(id):shut()}});
  show(form)};
 const shrink=async f=>{try{const b=await createImageBitmap(f),s=Math.min(1,1200/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch{return f}};
+
+// ---------- simple ideas: everyday things to do again
+const simple=()=>{const name=h('input',{type:'text',maxlength:120,placeholder:'Such as our favourite park','aria-label':'Name'}),where=h('select',{'aria-label':'Indoors or out'},Object.entries(setting).map(([a,b])=>h('option',{value:a},b)));where.value='outdoor';
+ const add=async(b,data,done)=>{b.disabled=true;const ok=await save(async()=>{await call('POST','ideas',data);await load()});b.disabled=false;if(ok){draw();done()}};
+ const own=h('form',{class:'box',onsubmit:e=>{e.preventDefault();const n=name.value.trim();if(!n){say('It needs a name.');name.focus();return}add(e.submitter||own.querySelector('.big'),{name:n,setting:where.value,fav:true},()=>{name.value='';say('Added to Favourites')})}},h('h3',{},'Add your own'),h('div',{style:'display:grid;gap:10px'},name,where),h('button',{class:'big',type:'submit',style:'margin-top:10px'},'Add to Favourites'));
+ const line=s=>{const id='simple-'+s.key,b=h('button',{class:'pill',type:'button'}),paint=()=>{const on=S.ideas.has(id);b.textContent=on?'Added':'Add';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Remove ':'Add ')+s.name)};
+  b.onclick=()=>{if(!S.ideas.has(id))return add(b,{simple:s.key},paint);if(S.ch.get(id)?.last){say('You\'ve used this one. Open it in Our list to delete it.');return}b.disabled=true;save(async()=>{await call('DELETE','ideas/'+id);await load()}).then(()=>{b.disabled=false;draw();paint()})};paint();
+  return h('div',{class:'simple'},h('div',{},h('b',{},s.name),h('small',{},s.blurb+(s.ageMin?` From age ${s.ageMin}.`:''))),b)};
+ show(h('div',{class:'wrap'},h('div',{class:'head'},h('h2',{style:'font-size:28px'},'Simple ideas'),h('button',{class:'pill',onclick:shut},'Done')),
+  h('p',{},'Everyday things you can do again and again. Tap Add and they go in your Favourites. You can add your usual place or price later.'),own,
+  SIMPLE.map(([t,l])=>h('div',{class:'box'},h('h3',{},t),l.map(line)))))};
 
 // ---------- family page
 const hello=()=>{const need=S.ready&&(!fam().children.length||!fam().postcode);$('hello').replaceChildren(...(need?[h('div',{class:'tip'},'Add the children and your postcode to see your real prices and drive times. ',h('button',{onclick:()=>go('family')},'Set up the family'))]:[]))};
@@ -190,7 +215,7 @@ const paintSearch=force=>{const s=Q.s;Q.d??={pages:s.pages.length?[...s.pages]:[
 const go=t=>{if(S.tab==='family'&&t!=='family'){draft=null;Q.d=null;Q.typed=false}S.tab=t;scrollTo(0,0);draw();if(t==='family')drawSearch()};
 const draw=()=>{for(const t of['deck','list','day','family'])$('t-'+t).hidden=t!==S.tab;document.querySelectorAll('nav button').forEach(b=>b.dataset.t===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));({deck:drawDeck,list:drawList,day:drawDay,family:drawFam})[S.tab]()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-$('bNo').onclick=()=>fly('no');$('bYes').onclick=()=>fly('yes');$('bLater').onclick=()=>fly('later');$('addBtn').onclick=()=>edit(null);
+$('bNo').onclick=()=>fly('no');$('bYes').onclick=()=>fly('yes');$('bLater').onclick=()=>fly('later');$('addBtn').onclick=()=>edit(null);$('simpleBtn').onclick=()=>{S.lf='fav';draw();simple()};
 $('undo').onclick=()=>{const u=S.undo;S.undo=null;topKey='';if(u)choose(u,null)};
 $('fDate').onchange=e=>{if(e.target.value){S.day.date=e.target.value;S.day.who=null;draw()}};
 addEventListener('keydown',e=>{if(S.tab!=='deck'||dlg.open||e.target.closest('input,textarea,select'))return;if(e.key==='ArrowRight')fly('yes');if(e.key==='ArrowLeft')fly('no')});

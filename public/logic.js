@@ -55,6 +55,18 @@ export const ticketWords = (idea) => {
   return out.join(', ');
 };
 
+/** How long since we last went, in words. */
+export const lastWent = (last, today) => {
+  if (!last || last > today) return '';
+  const n = gap(last, today), say = (x, w) => `Last done ${x} ${w}${x === 1 ? '' : 's'} ago`;
+  if (n < 2) return n ? 'Done yesterday' : 'Done today';
+  if (n < 14) return say(n, 'day');
+  if (n < 61) return say(Math.round(n / 7), 'week');
+  return n < 365 ? say(Math.round(n / 30.4), 'month') : say(Math.floor(n / 365), 'year');
+};
+/** Done in the last three weeks, so let something else have a turn. */
+export const justDone = (last, today) => !!last && gap(last, today) < 21;
+
 /** The children an idea suits, by their age on that day. */
 export const suitsWho = (idea, children, day) =>
   children.filter((c) => { const a = ageOn(c.dob, day); return a >= (idea.ageMin ?? 0) && a <= (idea.ageMax ?? 17); });

@@ -4,6 +4,12 @@
 
 Swipe, shortlist, plan a day, family settings, editing, photos, save and load a file, daily backups.
 
+## Done: our favourites
+
+- **Do again** makes any idea a favourite. **We did it today** remembers the date.
+- Favourites are listed with the longest since last time first. In Plan they sit with the shortlist, but drop to the bottom for three weeks after a visit.
+- **Simple ideas** (`public/simple.js`) is a ready-made list of everyday things to add, plus a quick way to add your own.
+
 ## Done: free weekly search
 
 Settings are on the Family page. The code is in `lib/search.mjs` (the run), `lib/web.mjs` (reading pages) and `lib/check.mjs` (checking facts).

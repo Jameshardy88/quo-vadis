@@ -6,6 +6,7 @@
 - **Real price for your family**, worked out from the ticket prices and everyone's age on the day.
 - **Plan a day** by date, drive time, budget, indoors or out, and who's coming. It knows about school days.
 - **Parent details:** pushchairs, baby changing, food, parking and booking.
+- **Favourites** you can do again, with when you last went, and a list of simple everyday ideas.
 - **Free weekly search** of the "what's on" pages you choose, with prices and dates checked against the page.
 - **Yours to edit.** Fix any detail, add photos, add your own ideas.
 

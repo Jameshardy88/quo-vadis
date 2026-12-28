@@ -66,7 +66,7 @@ export function makeApp({ dataDir, zone = 'Europe/London', fetcher = fetch, web 
       if (id === 'run' && m === 'POST') { if (!search.ready()) throw new Oops(400, 'Add a page and your OpenRouter key first.'); search.start(); return search.view(); }
     }
     if (what === 'ideas') {
-      if (m === 'POST') { const n = store.addIdea(await json(req), today()); if (!n) throw new Oops(400, 'It needs a name.'); store.choose(n, { v: 'yes', at: today() }); await place(); return { id: n }; }
+      if (m === 'POST') { const d = await json(req), n = 'simple' in d ? store.addSimple(d.simple, today()) : store.addIdea(d, today()); if (!n) throw new Oops(400, 'It needs a name.'); if (!store.choices()[n]) store.choose(n, { v: d.fav || 'simple' in d ? 'fav' : 'yes', at: today() }); await place(); return { id: n }; }
       if (!okId(id)) throw new Oops(404, 'Not found.');
       if (m === 'PATCH') { const d = await json(req); if (!store.idea(id)) throw new Oops(404, 'That idea has gone.'); if (!store.editIdea(id, d)) throw new Oops(400, 'It needs a name.'); await place(); return { ok: true }; }
       if (m === 'DELETE') { if (store.idea(id)?.source !== 'us') throw new Oops(400, 'Only ideas you added can be deleted.'); store.removeIdea(id); return { ok: true }; }
