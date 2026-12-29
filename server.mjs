@@ -63,7 +63,7 @@ export function makeApp({ dataDir, zone = 'Europe/London', fetcher = fetch, web 
         return search.view();
       }
       if (id === 'models' && m === 'GET') { try { return await search.models(); } catch { throw new Oops(502, "Couldn't get the list of free models. Automatic still works."); } }
-      if (id === 'run' && m === 'POST') { if (!search.ready()) throw new Oops(400, 'Add a page and your OpenRouter key first.'); search.start(); return search.view(); }
+      if (id === 'run' && m === 'POST') { if (!search.ready()) throw new Oops(400, 'Add a page and your OpenRouter key first.'); const d = await json(req); search.start(d.phone); return search.view(); }
     }
     if (what === 'ideas') {
       if (m === 'POST') { const d = await json(req), n = 'simple' in d ? store.addSimple(d.simple, today()) : store.addIdea(d, today()); if (!n) throw new Oops(400, 'It needs a name.'); if (!store.choices()[n]) store.choose(n, { v: d.fav || 'simple' in d ? 'fav' : 'yes', at: today() }); await place(); return { id: n }; }

@@ -42,6 +42,14 @@ Free models are often busy, so a search can take a while or need another go. If 
 
 If the NAS is on Tailscale, a phone with Tailscale on can open the same app at the NAS's Tailscale address, with `:3010` on the end. Don't open the port on your router: there is no login.
 
+To install it as a proper app on Android, and to get notifications, it needs a secure address. In the Docker app, open the Tailscale container's **Terminal** and run `tailscale serve status` to see which numbers are taken. Then pick a free one, such as 7451:
+
+```
+tailscale serve --bg --https=7451 http://127.0.0.1:3010
+```
+
+Use your own number in place of 3010 if you changed it. Open the address it shows in Chrome, then choose **Install app** from the menu.
+
 ## Updating
 
 In the Docker app, open the project, pull the newest image and restart. Your data stays in the `data` folder.

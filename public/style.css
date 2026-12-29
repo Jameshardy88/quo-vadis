@@ -54,3 +54,4 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(480px,
 .big:disabled{opacity:.5;cursor:default}
 .simple{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.simple small{display:block;font-size:14px;color:var(--mute)}.simple .pill:not([aria-pressed=true]){background:var(--bg)}
 .box h3{font-size:19px;margin-bottom:8px}.box select{background:var(--bg)}.went{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;color:var(--mute)}
+.sub{align-items:center}

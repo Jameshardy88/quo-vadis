@@ -15,6 +15,7 @@ Swipe, shortlist, plan a day, family settings, editing, photos, save and load a 
 Settings are on the Family page. The code is in `lib/search.mjs` (the run), `lib/web.mjs` (reading pages) and `lib/check.mjs` (checking facts).
 
 - Runs overnight once a week. If the free models are all busy it tries again the next night, up to three times.
+- **Find more ideas** on the Swipe page starts one straight away. The phone that asked gets a notification when it ends (`lib/push.mjs`, standard Web Push, needs the https address). Overnight runs stay quiet.
 - Reads up to 20 pages the family chose. Two kinds of request: one per page to list ideas, then one for every three new ideas to fill in details from each idea's own page.
 - Stops at 30 requests a run and 40 a day, because the free allowance is about 50 and failed requests count.
 - A price, date, age, postcode or number that isn't in the page's own words is left blank. If a date can't be confirmed, the idea is left out.

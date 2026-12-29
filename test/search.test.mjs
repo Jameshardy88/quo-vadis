@@ -79,10 +79,11 @@ const site = {
 };
 const pic = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
 const web = async (u) => { const b = u.endsWith('.jpg') ? pic : site[u]; return { ok: !!b, status: b ? 200 : 404, url: u, headers: new Headers({ 'content-type': u.endsWith('.jpg') ? 'image/jpeg' : 'text/html' }), body: (async function* () { yield Buffer.from(b || ''); })() }; };
-const sent = []; let mood = 'good';
+const sent = [], pushed = []; let mood = 'good';
 const model = (id, more = {}) => ({ id, context_length: 200000, pricing: { prompt: '0', completion: '0' }, supported_parameters: ['response_format'], architecture: { output_modalities: ['text'] }, ...more });
 const answer = (items) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Here you go:\n' + JSON.stringify({ items }) } }] }) });
 const fetcher = async (u, o) => {
+  if (u.includes('fcm.googleapis')) { pushed.push(u); return { ok: true }; }
   if (u.includes('postcodes.io')) return { ok: true, json: async () => ({ result: [] }) };
   if (u.endsWith('/models')) return { ok: true, json: async () => ({ data: [model('a/glm-1:free'), model('b/gemma-1:free'), model('c/paid', { pricing: { prompt: '1', completion: '1' } }), model('d/tiny-1.7b:free'), model('e/sneaky:free', { pricing: { prompt: '0', completion: '1' } })] }) };
   const b = JSON.parse(o.body); sent.push({ body: o.body, model: b.model });
@@ -125,7 +126,12 @@ test('finds new ideas, checks them, and leaves saved ones alone', async () => {
   assert.equal(v.last.ok, true); assert.equal(v.last.ids.length, 2); assert.equal(v.last.model, 'b/gemma-1:free'); assert.match(v.last.pages[0].note, /dates/);
   const out = sent.map((x) => x.body).join();
   for (const x of ['Secretname', '2019-06-10', 'QQ9', KEY]) assert.ok(!out.includes(x), x);
-  await app.search.start();
+  assert.equal(pushed.length, 0, 'quiet unless asked');
+  const phone = { endpoint: 'https://fcm.googleapis.com/fcm/send/made-up', keys: { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' } };
+  const r = await call('POST', 'search/run', { phone }); assert.equal(r.body.running, true); assert.ok(r.body.left < 40); assert.equal(r.body.pushKey.length, 87);
+  await app.search.start({ endpoint: 'https://example.org/' });
+  assert.deepEqual(pushed, [phone.endpoint], 'told once');
+  assert.ok(!JSON.stringify((await call('GET', 'export')).body).includes('"d"'));
   assert.equal(Object.keys((await call('GET', 'state')).body.ideas).length, 3, 'nothing twice');
 });
 test('stops politely when it cannot go on', async () => {

@@ -76,9 +76,9 @@ const card=(id,i,under)=>{const f=flag(i),c=h('article',{class:'card'+(under?' u
 let flying=false,topKey='';
 const fly=v=>{const t=deck()[0];if(!t||flying)return;flying=true;const c=$('deck').querySelector('.card:not(.under)');c.classList.add('go');c.style.transform=v==='yes'?'translateX(130%) rotate(16deg)':v==='no'?'translateX(-130%) rotate(-16deg)':'translateY(120%)';
  setTimeout(async()=>{flying=false;topKey='';S.undo=t[0];const ok=await choose(t[0],v);if(ok&&v==='later')say('We\'ll show you this again in 8 weeks.')},matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)};
-const drawDeck=()=>{chips($('deckF'),DF.filter(([v])=>v!=='all4'||fam().children.length>1),S.df,v=>{S.df=v;draw()});if(flying)return;const d=deck();$('act').hidden=!d.length;$('undo').disabled=!S.undo;$('left').textContent=d.length?`${d.length} left`:'';
+const drawDeck=()=>{chips($('deckF'),DF.filter(([v])=>v!=='all4'||fam().children.length>1),S.df,v=>{S.df=v;draw()});if(flying)return;const d=deck();$('act').hidden=!d.length;$('undo').disabled=!S.undo;drawFind();$('left').textContent=d.length?`${d.length} left`:'';
  hello();const key=d.slice(0,2).map(([id,i])=>id+JSON.stringify(i)).join()+S.ready+S.df+JSON.stringify(S.fam);if(key===topKey)return;topKey=key;
- if(!d.length){$('deck').replaceChildren(h('div',{class:'empty'},h('h2',{},!S.ready?'Getting your ideas':S.ideas.size?'That\'s all of them':'No ideas yet'),h('p',{},!S.ready?'One moment.':S.df!=='all'?'Nothing left under this filter. Try Everything.':'Tap Add an idea, or load a saved file from the Family page.')));return}
+ if(!d.length){$('deck').replaceChildren(h('div',{class:'empty'},h('h2',{},!S.ready?'Getting your ideas':S.ideas.size?'That\'s all of them':'No ideas yet'),h('p',{},!S.ready?'One moment.':S.df!=='all'?'Nothing left under this filter. Try Everything.':'Tap Find more ideas to search, or Add an idea to type one in.'),S.ready&&S.df==='all'?h('button',{class:'big',style:'margin-top:14px',onclick:findMore},'Find more ideas'):null));return}
  $('deck').replaceChildren(...(d[1]?[card(...d[1],true)]:[]),card(...d[0]))};
 
 // ---------- lists
@@ -179,14 +179,41 @@ const paintFam=()=>{const f=draft,t=uk().d;
 
 // ---------- weekly search
 const Q={s:null,d:null,models:null,x:0,typed:false};
-const loadSearch=async()=>{const was=Q.s?.running;Q.s=await call('GET','search');if(was&&!Q.s.running)await load();if(!Q.typed)Q.d=null;if(S.tab==='family')paintSearch()};
+const loadSearch=async()=>{const was=Q.s?.running;Q.s=await call('GET','search');if(was&&!Q.s.running){await load();draw();const n=Q.s.last?.ids.length;say(n?`Found ${n} new idea${n===1?'':'s'}`:Q.s.last?.ok?'No new ideas this time':'The search didn\'t finish')}if(!Q.typed)Q.d=null;if(S.tab==='family')paintSearch();else if(S.tab==='deck')drawFind()};
 // While a search is running, look again every few seconds.
-const watch=()=>{clearTimeout(Q.x);if(S.tab!=='family')return;Q.x=setTimeout(async()=>{try{await loadSearch()}catch{/* try again next time */}if(Q.s?.running)watch()},3000)};
+const watch=()=>{clearTimeout(Q.x);if(!['family','deck'].includes(S.tab))return;Q.x=setTimeout(async()=>{try{await loadSearch()}catch{/* try again next time */}if(Q.s?.running)watch()},3000)};
 const drawSearch=async()=>{if(Q.s)paintSearch();try{await loadSearch();if(Q.s.running)watch();if(!Q.models){Q.models=await call('GET','search/models').catch(()=>null);if(Q.models&&S.tab==='family')paintSearch()}}catch{if(!Q.s)$('srch').replaceChildren()}};
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
 const saveSearch=async()=>{const d=Q.d,pages=d.pages.map(p=>p.trim()).filter(Boolean).map(p=>/^https?:\/\//i.test(p)?p:'https://'+p);
  if(pages.some(p=>!/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(p))){say('One of the page links doesn\'t look right.');return false}
  return save(async()=>{Q.s=await call('PUT','search',{pages,model:d.model,...(d.forget?{key:null}:d.key.trim()?{key:d.key}:{})});Q.d=null;Q.typed=false})};
+// The button on the Swipe page also shows how far a search has got.
+const drawFind=()=>{$('findBtn').textContent=Q.s?.running?Q.s.step||'Starting':'Find more ideas'};
+const checkFind=async()=>{try{await loadSearch();if(Q.s.running)watch()}catch{/* the page still works without it */}};
+const canNotify=()=>isSecureContext&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const raw=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const phone=async()=>{await navigator.serviceWorker.register('/sw.js');const r=await navigator.serviceWorker.ready,k=raw(Q.s.pushKey);let s=await r.pushManager.getSubscription();
+ // Left over from an older copy of the app, so it needs a fresh one.
+ if(s){const old=new Uint8Array(s.options.applicationServerKey||[]);if(old.length!==k.length||old.some((b,n)=>b!==k[n])){await s.unsubscribe();s=null}}
+ return s||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})};
+const runSearch=async()=>{const ok=await save(async()=>{Q.s=await call('POST','search/run',{})});if(ok){if(S.tab==='family')paintSearch(true);else drawFind();watch();started()}};
+const toPages=()=>{shut();go('family');setTimeout(()=>$('srch').scrollIntoView(),400)};
+const sheet=(title,...k)=>show(h('div',{class:'wrap'},h('div',{class:'head'},h('h2',{style:'font-size:28px'},title),h('button',{class:'pill',onclick:shut},'Close')),...k));
+const started=()=>{const box=h('div',{role:'status'}),words=t=>box.replaceChildren(h('p',{},t));
+ const tell=async()=>{try{const p=await phone();await call('POST','search/run',{phone:p.toJSON()});words('We\'ll send a notification to this phone when it\'s ready.')}catch{words('Notifications didn\'t work on this phone, so just check back later.')}};
+ const ask=h('button',{class:'big',onclick:async()=>{ask.disabled=true;if(await Notification.requestPermission()==='granted')await tell();else words('Notifications are off for this app. You can turn them on in your phone\'s settings. For now, just check back later.')}},'Tell me when it\'s ready');
+ if(!canNotify())words(isSecureContext?'This browser can\'t show notifications, so just check back later.':'To get a notification, open the app from its secure https address.');
+ else if(Notification.permission==='granted'){words('One moment.');tell()}
+ else if(Notification.permission==='denied')words('Notifications are off for this app. You can turn them on in your phone\'s settings.');
+ else box.append(ask);
+ sheet('Looking for ideas',h('p',{},'This can take 15 minutes or more, so come back later. You can close the app and it will carry on.'),box,h('button',{class:'big alt',style:'margin-top:10px',onclick:shut},'Keep swiping'))};
+const findMore=async()=>{if(!await save(loadSearch))return;const s=Q.s;
+ if(s.running){watch();return started()}
+ if(!s.hasKey||!s.pages.length)return sheet('Set up the search first',h('p',{},'It needs some pages to read and your free OpenRouter key. You only do this once.'),h('button',{class:'big',onclick:toPages},'Set it up'));
+ const add=h('button',{class:'big',onclick:toPages},'Add a page to read');
+ if(s.left<3)return sheet('That\'s all for today',h('p',{},'Today\'s free searches are used up. There will be more tomorrow.'),add);
+ if(s.last?.ok&&gap(s.last.day,uk().d)<2)return sheet('You searched '+(s.last.day===uk().d?'today':'yesterday'),h('p',{},'The same pages probably won\'t have much new yet. Adding another page is the best way to find more.'),add,h('button',{class:'big alt',style:'margin-top:10px',onclick:runSearch},'Search anyway'));
+ return runSearch()};
 const report=()=>{const l=Q.s.last;if(Q.s.running)return h('div',{class:'tip',role:'status'},(Q.s.step||'Starting')+'. This can take a while. You can close the app and come back.');if(!l)return h('p',{class:'small'},'It hasn\'t run yet.');
  const got=l.ids.filter(id=>S.ideas.has(id)),bad=l.pages.filter(p=>p.note);
  return h('div',{},h('p',{},h('b',{},`Last ran ${nice(l.day)} at ${l.time}. `),l.ids.length?`Found ${l.ids.length} new idea${l.ids.length===1?'':'s'}.`:l.ok?'Nothing new this time.':'',l.msg?` ${l.msg}`+(l.ok?'':l.tries<3?' It will try again tomorrow night.':' It will try again next week.'):''),
@@ -198,7 +225,7 @@ const paintSearch=force=>{const s=Q.s;Q.d??={pages:s.pages.length?[...s.pages]:[
  const redo=()=>{Q.typed=true;paintSearch(true)};
  const model=h('select',{onchange:e=>ed('model')(e.target.value)},h('option',{value:''},'Automatic (best choice)'),(Q.models||[]).map(m=>h('option',{value:m.id},m.name)),d.model&&!(Q.models||[]).some(m=>m.id===d.model)?h('option',{value:d.model},d.model):null);model.value=d.model;
  $('srch').replaceChildren(h('form',{class:'box',novalidate:true,style:'margin-top:24px',onsubmit:async e=>{e.preventDefault();const b=e.submitter,run=b?.id==='srchGo';b.disabled=true;document.activeElement?.blur();
-   let ok=await saveSearch();if(ok&&run)ok=await save(async()=>{Q.s=await call('POST','search/run')});b.disabled=false;if(!Q.d)paintSearch(true);if(ok){if(run)watch();else say('Saved')}}},
+   const ok=await saveSearch();b.disabled=false;if(!Q.d)paintSearch(true);if(ok){if(run)await runSearch();else say('Saved')}}},
   h('h2',{},'Weekly search'),h('p',{class:'small'},'Once a week, overnight, this reads the pages below and adds new ideas to Swipe. It\'s free, and it never changes ideas you already have.'),
   h('div',{id:'srchR'},report()),
   h('button',{class:'big',type:'submit',id:'srchGo',disabled:s.running},'Search now'),
@@ -212,14 +239,14 @@ const paintSearch=force=>{const s=Q.s;Q.d??={pages:s.pages.length?[...s.pages]:[
   h('button',{class:'big alt',type:'submit',style:'background:var(--bg);margin-top:16px'},'Save search settings')))};
 
 // ---------- wiring
-const go=t=>{if(S.tab==='family'&&t!=='family'){draft=null;Q.d=null;Q.typed=false}S.tab=t;scrollTo(0,0);draw();if(t==='family')drawSearch()};
+const go=t=>{if(S.tab==='family'&&t!=='family'){draft=null;Q.d=null;Q.typed=false}S.tab=t;scrollTo(0,0);draw();if(t==='family')drawSearch();if(t==='deck')checkFind()};
 const draw=()=>{for(const t of['deck','list','day','family'])$('t-'+t).hidden=t!==S.tab;document.querySelectorAll('nav button').forEach(b=>b.dataset.t===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));({deck:drawDeck,list:drawList,day:drawDay,family:drawFam})[S.tab]()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-$('bNo').onclick=()=>fly('no');$('bYes').onclick=()=>fly('yes');$('bLater').onclick=()=>fly('later');$('addBtn').onclick=()=>edit(null);$('simpleBtn').onclick=()=>{S.lf='fav';draw();simple()};
+$('bNo').onclick=()=>fly('no');$('bYes').onclick=()=>fly('yes');$('bLater').onclick=()=>fly('later');$('addBtn').onclick=()=>edit(null);$('findBtn').onclick=findMore;$('simpleBtn').onclick=()=>{S.lf='fav';draw();simple()};
 $('undo').onclick=()=>{const u=S.undo;S.undo=null;topKey='';if(u)choose(u,null)};
 $('fDate').onchange=e=>{if(e.target.value){S.day.date=e.target.value;S.day.who=null;draw()}};
 addEventListener('keydown',e=>{if(S.tab!=='deck'||dlg.open||e.target.closest('input,textarea,select'))return;if(e.key==='ArrowRight')fly('yes');if(e.key==='ArrowLeft')fly('no')});
 const refresh=async()=>{try{await load();draw()}catch(e){if(!S.ready){$('deck').replaceChildren(h('div',{class:'empty'},h('h2',{},'Can\'t load the ideas'),h('p',{},e.message),h('button',{class:'big',onclick:refresh},'Try again')));$('act').hidden=true}}};
 // Picks up changes made on another phone when you come back to the app.
-addEventListener('visibilitychange',()=>{if(!document.hidden&&!flying&&!dlg.open){refresh();if(S.tab==='family')drawSearch()}});
-draw();refresh();
+addEventListener('visibilitychange',()=>{if(!document.hidden&&!flying&&!dlg.open){refresh();if(S.tab==='family')drawSearch();if(S.tab==='deck')checkFind()}});
+draw();refresh();checkFind();

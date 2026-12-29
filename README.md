@@ -14,7 +14,7 @@
 
 No family details are in this code. Names, dates of birth, postcode, ideas and swipes are saved only in your `data` folder. There is no login, so **don't put it on the open internet**: keep it on your home network or behind something like Tailscale.
 
-It uses [postcodes.io](https://postcodes.io) to turn postcodes into map positions for rough drive times. If you turn on the weekly search, it also reads the web pages you list and sends their words to a free model on [OpenRouter](https://openrouter.ai). No family details are sent.
+It uses [postcodes.io](https://postcodes.io) to turn postcodes into map positions for rough drive times. If you turn on the weekly search, it also reads the web pages you list and sends their words to a free model on [OpenRouter](https://openrouter.ai). No family details are sent. If you ask to be told when a search ends, the notification goes through your browser maker's push service, locked so only your phone can read it.
 
 ## Install
 
