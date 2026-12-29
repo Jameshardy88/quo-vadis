@@ -40,7 +40,9 @@ Free models are often busy, so a search can take a while or need another go. If 
 
 ## Using it away from home
 
-If the NAS is on Tailscale, a phone with Tailscale on can open the same app at the NAS's Tailscale address, with `:3010` on the end. Don't open the port on your router: there is no login.
+If the NAS is on Tailscale, a phone with Tailscale on can open the same app at the NAS's Tailscale address, with `:3010` on the end. To link it to Corkboard, open **Settings**, then **Connections** in Corkboard and fill in the Quo Vadis box. Do it from the address you normally open Corkboard with, because that is the one Quo Vadis will link back to.
+
+Don't open the port on your router: there is no login.
 
 To install it as a proper app on Android, and to get notifications, it needs a secure address. In the Docker app, open the Tailscale container's **Terminal** and run `tailscale serve status` to see which numbers are taken. Then pick a free one, such as 7451:
 

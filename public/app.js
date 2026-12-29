@@ -50,7 +50,7 @@ const call=async(m,path,data)=>{const raw=data instanceof Blob;let r;try{r=await
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That did not save. Please try again.');return j};
 const save=async fn=>{try{await fn();return true}catch(e){say(e.message);return false}};
 let sync=0;
-const load=async()=>{const n=++sync,j=await call('GET','state');if(n!==sync||busy.size)return;S.zone=j.zone;S.fam=j.family;S.ideas=new Map(Object.entries(j.ideas));S.ch=new Map(Object.entries(j.choices));S.ready=true};
+const load=async()=>{const n=++sync,j=await call('GET','state');if(n!==sync||busy.size)return;S.zone=j.zone;S.cork=j.corkboard;S.fam=j.family;S.ideas=new Map(Object.entries(j.ideas));S.ch=new Map(Object.entries(j.choices));S.ready=true};
 const busy=new Set();
 const choose=async(id,v,extra={})=>{if(busy.has(id))return;busy.add(id);sync++;const old=S.ch.get(id)||null;
  const doc={v,at:uk().d,...(old?.last?{last:old.last}:{}),...(v==='later'?{until:plus(uk().d,56)}:{}),...extra};
@@ -90,9 +90,10 @@ const drawList=()=>{chips($('listF'),LF.map(([v,t])=>[v,`${t} (${[...S.ideas].fi
  $('list').replaceChildren(...(l.length?l.map(([id,i])=>item(id,i,over(i)?'This has finished':S.lf==='fav'?went(id)||'Not done since you added it':S.lf==='been'?[R[S.ch.get(id).rate],went(id)].filter(Boolean).join('. '):'')):[h('div',{class:'empty'},h('h2',{},'Nothing here yet'),h('p',{},S.lf==='yes'?'Swipe yes on something and it will wait for you here.':S.lf==='fav'?'Tap Simple ideas for everyday things to do, or open any idea and tap Do again.':'Ideas will show up here as you sort them.'))]))};
 
 // ---------- day picker
+const dayPicked=()=>{const D=S.day,t=uk().d;return D.when==='today'?t:D.when==='tom'?plus(t,1):D.date||t};
 const drawDay=()=>{const D=S.day,t=uk(),F=fam();if(!D.when)D.when=t.t>='15:00'?'tom':'today';
  const upd=k=>v=>{D[k]=v;if(k==='when'){D.who=null;if(v==='pick'&&!D.date)D.date=plus(t.d,((6-new Date(t.d+'T12:00Z').getUTCDay()+7)%7)||7)}draw()};
- const d=D.when==='today'?t.d:D.when==='tom'?plus(t.d,1):D.date||t.d,school=schoolDay(d,F.holidays),pupils=F.children.filter(c=>atSchool(c,d));
+ const d=dayPicked(),school=schoolDay(d,F.holidays),pupils=F.children.filter(c=>atSchool(c,d));
  // On a school day we start with only the children who aren't at school.
  const def=F.children.map((_,n)=>n).filter(n=>!school||!pupils.includes(F.children[n])),who=D.who??def,kids=who.map(n=>F.children[n]).filter(Boolean);
  chips($('fWhen'),[['today','Today'],['tom','Tomorrow'],['pick','Pick a date']],D.when,upd('when'));$('fDate').hidden=D.when!=='pick';$('fDate').min=t.d;if($('fDate').value!==D.date)$('fDate').value=D.date;
@@ -121,7 +122,8 @@ const detail=id=>{const i=S.ideas.get(id);if(!i)return;const s=state(id),f=flag(
  day.onchange=()=>{if(day.value<=uk().d)visit(day.value||undefined);else day.value=c?.last||''};
  const p=pic(i,'pic dpic');p.append(h('button',{class:'x',onclick:shut},'Close'));if(f)p.append(h('span',{class:'flag'},over(i)?'Finished':f));
  show(p,h('div',{class:'wrap'},h('h2',{style:'font-size:32px'},i.name),h('div',{class:'where'},i.place),h('p',{},i.blurb),
- h('div',{class:'go'},safe(i.url)?h('a',{class:'big',href:i.url,target:'_blank',rel:'noopener'},'Open the website'):null,i.postcode?h('a',{class:'big alt',href:'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(i.name+' '+i.postcode),target:'_blank',rel:'noopener'},'Get directions'):null),
+ h('div',{class:'go'},safe(i.url)?h('a',{class:'big',href:i.url,target:'_blank',rel:'noopener'},'Open the website'):null,i.postcode?h('a',{class:'big alt',href:'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(i.name+' '+i.postcode),target:'_blank',rel:'noopener'},'Get directions'):null,
+  safe(S.cork)&&!over(i)?h('a',{class:'big alt',href:`${S.cork}/days-out/${id}`+(S.tab==='day'?'?date='+dayPicked():''),target:'_blank',rel:'noopener'},'Put it on the calendar'):null),
  h('dl',{class:'dl'},rows.filter(([k,v])=>v||(i.url||i.source!=='us')&&opt.includes(k)).map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{class:v?'':'q'},v||'Not found yet, check the website')))),
  h('div',{class:'row'},h('button',{class:'pill','aria-pressed':String(s==='yes'),onclick:set(s==='yes'?null:'yes')},s==='yes'?'On the shortlist':'Add to shortlist'),h('button',{class:'pill','aria-pressed':String(s==='later'),onclick:set(s==='later'?null:'later')},'Not now'),h('button',{class:'pill','aria-pressed':String(s==='no'),onclick:set(s==='no'?null:'no')},'No')),
  h('div',{class:'fld',style:'margin-top:16px'},h('span',{},'Our favourites'),h('div',{class:'row'},h('button',{class:'pill','aria-pressed':String(fav),onclick:set(fav?(c.last||c.rate?'been':'yes'):'fav',keep)},fav?'A favourite':'Do again'),c?.last===uk().d?null:h('button',{class:'pill',onclick:()=>visit(uk().d)},'We did it today')),
@@ -249,4 +251,6 @@ addEventListener('keydown',e=>{if(S.tab!=='deck'||dlg.open||e.target.closest('in
 const refresh=async()=>{try{await load();draw()}catch(e){if(!S.ready){$('deck').replaceChildren(h('div',{class:'empty'},h('h2',{},'Can\'t load the ideas'),h('p',{},e.message),h('button',{class:'big',onclick:refresh},'Try again')));$('act').hidden=true}}};
 // Picks up changes made on another phone when you come back to the app.
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!flying&&!dlg.open){refresh();if(S.tab==='family')drawSearch();if(S.tab==='deck')checkFind()}});
-draw();refresh();checkFind();
+draw();checkFind();
+// Corkboard links straight to an idea.
+refresh().then(()=>{const id=new URLSearchParams(location.search).get('idea');if(!id)return;history.replaceState(null,'','/');if(S.ideas.has(id))detail(id);else if(S.ready)say('That idea has gone.')});

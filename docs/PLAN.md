@@ -25,14 +25,15 @@ Settings are on the Family page. The code is in `lib/search.mjs` (the run), `lib
 
 Some sites block apps or build their pages with code, so they can't be read. The Family page says which.
 
-## Next: Corkboard link
+## Done: Corkboard link
 
-Follow the way Corkboard links to Forkcast (`src/lib/server/connect/forkcast.ts` there): Quo Vadis stays a separate app and answers `GET /api/household` with `{"app":"quo-vadis", ...}`.
+Quo Vadis stays a separate app. Corkboard reads `GET /api/household` (`lib/household.mjs` here, `src/lib/server/connect/quovadis.ts` there).
 
-- Corkboard gets a Days Out page: shortlist, ending soon, and a button to open Quo Vadis.
-- "Let's do this": choose an idea and a date, and it goes on the family calendar with the time, address and link.
-- A small note on the home screen and wall tablet.
-- Offer to copy the children's birthdays from Corkboard.
+- Corkboard has a Days Out page: ending soon, shortlist, favourites, and a button to open Quo Vadis.
+- "Let's do this" there, or **Put it on the calendar** on any idea here, opens a filled-in calendar entry. It is saved in Corkboard, by someone signed in there, so Quo Vadis never needs a password for it. Corkboard warns if the place looks shut that day.
+- Ideas ending within two weeks show on Corkboard's home screen and wall tablet.
+- Corkboard offers to copy over the children's birthdays. It only adds children, never changes them.
+- When Corkboard connects, it tells Quo Vadis its own address, which is how the calendar button knows where to go.
 
 ## Maybe later
 

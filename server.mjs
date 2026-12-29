@@ -5,7 +5,8 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './lib/store.mjs';
 import { lookUp, placeIdeas } from './lib/geo.mjs';
-import { okId, okKey } from './lib/clean.mjs';
+import { cleanChildren, okId, okKey } from './lib/clean.mjs';
+import { addChildren, board, forBoard } from './lib/household.mjs';
 import { publicFetch } from './lib/web.mjs';
 import { makeSearch } from './lib/search.mjs';
 import { clock } from './public/logic.js';
@@ -31,7 +32,7 @@ export function makeApp({ dataDir, zone = 'Europe/London', fetcher = fetch, web 
     return Buffer.concat(parts);
   };
   const json = async (req, max = 100_000) => { try { return JSON.parse((await body(req, max)).toString('utf8') || '{}'); } catch (e) { if (e instanceof Oops) throw e; throw new Oops(400, 'That did not make sense.'); } };
-  const state = () => ({ zone, family: store.family(), ideas: store.ideas(), choices: store.choices() });
+  const state = () => ({ zone, family: store.family(), ideas: store.ideas(), choices: store.choices(), corkboard: store.corkboard() });
 
   async function api(req, path) {
     const m = req.method, [, , what, id] = path.split('/');
@@ -52,6 +53,15 @@ export function makeApp({ dataDir, zone = 'Europe/London', fetcher = fetch, web 
       }
       const family = store.saveFamily(f); place();
       return { family, note };
+    }
+    // Corkboard asks for these. It sends the same header as the page when it changes something.
+    if (what === 'household') {
+      if (!id && m === 'GET') return board(store, today());
+      if (id === 'children' && m === 'POST') return { added: addChildren(store, cleanChildren((await json(req)).children), today()) };
+      if (id === 'link' && m === 'POST') { store.saveCorkboard((await json(req)).corkboard); return { ok: true }; }
+      const idea = m === 'GET' && okId(id) && forBoard(store, id, today());
+      if (idea) return { app: 'quo-vadis', idea };
+      throw new Oops(404, 'That idea has gone.');
     }
     if (what === 'search') {
       if (!id && m === 'GET') return search.view();
