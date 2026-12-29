@@ -14,9 +14,10 @@
 <div class="act" id="act"><button class="n" id="bNo">No</button><button id="bLater">Not now</button><button class="y" id="bYes">Yes</button></div>
 <div class="sub"><button class="link" id="undo" disabled>Undo</button><button class="link" id="findBtn">Find more ideas</button><span id="left" class="link" style="color:var(--mute)"></span></div></section>
 
-<section id="t-list" hidden><div class="head"><h1>Our list</h1><button class="pill" id="simpleBtn">Simple ideas</button></div><div class="scroll" id="listF"></div><div id="list"></div></section>
+<section id="t-list" hidden><div class="head"><h1>Our list</h1><button class="pill" id="simpleBtn">Simple ideas</button></div><div class="scroll" id="listF"></div><div class="scroll" id="listT" role="group" aria-label="Type of day out" hidden></div><div id="list"></div></section>
 <section id="t-day" hidden><div class="head"><h1>What can we do?</h1></div>
 <div class="fld"><span>When</span><div class="row" id="fWhen"></div><input type="date" id="fDate" aria-label="Pick a date" style="margin-top:8px" hidden></div>
+<div class="fld"><span>What are you in the mood for?</span><div class="scroll" id="fMood" role="group" aria-label="Type of day out"></div></div>
 <div class="fld"><span>Indoors or out</span><div class="row" id="fWx"></div></div>
 <div class="fld"><span>Furthest drive</span><div class="row" id="fDrive"></div></div>
 <div class="fld"><span>Most we'll spend on entry</span><div class="row" id="fCost"></div></div>

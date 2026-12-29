@@ -121,3 +121,33 @@ export const driveMins = (idea, home) => {
   const km = 12742 * Math.asin(Math.sqrt(a));
   return Math.max(5, Math.round((4 + km * 1.25) / 5) * 5);
 };
+
+/** The kinds of day out. The first word is what gets saved. */
+export const TYPES = [
+  ['nature', 'Nature and walks'], ['animals', 'Animals'], ['museum', 'Museums and history'], ['active', 'Active'],
+  ['show', 'Shows and events'], ['make', 'Making and learning'], ['food', 'Food and treats'], ['home', 'At home'],
+];
+// Words that hint at each type. Parks that aren't green, such as a trampoline park, are left out of nature.
+const HINTS = {
+  nature: /\b(?:walks?|walking|woods?|woodlands?|forest|nature|gardens?|beach|seaside|river(?:side)?|lakes?|fens?|reserve|wetlands?|meadows?|snowdrops?|bluebells?|arboretum|picnic|stargazing|wildlife|wildflowers?|(?<!(?:farm|skate|trampoline|theme|water|car|inflatable|adventure|retail|holiday) )park)\b/g,
+  animals: /\b(?:farms?|farmyard|zoo|animals?|aquarium|safari|ducks?|swans?|geese|owls?|falconry|birds?|birdwatching|bugs?|minibeasts?|reptiles?|pony|ponies|horses?|donkeys?|llamas?|alpacas?|hares?|lambs?|lambing|wildlife|bats?|butterfl(?:y|ies)|rabbits?|pet shop)\b/g,
+  museum: /\b(?:museums?|castle|abbey|cathedral|history|historic|heritage|romans?|vikings?|tudors?|victorians?|medieval|gallery|galleries|palace|fort|ruins|exhibitions?|dinosaurs?|fossils?|archaeology|windmill|watermill|stately|manor)\b/g,
+  active: /\b(?:swim|swimming|pool|splash|soft play|bowling|trampolin(?:e|es|ing)|climb|climbing|skat(?:e|ing)|golf|bikes?|cycling|scooters?|playground|play area|adventure park|theme park|water park|football|kickabout|sports?|leisure centre|high ropes|zip wire|kite|inflatables?|karting)\b/g,
+  show: /\b(?:theatre|cinema|films?|panto|pantomime|shows?|fair|funfair|fayre|festival|concert|music|carnival|parade|fireworks?|market|party|circus|magic|magician|performances?|puppets?|light trail|santa|grotto)\b/g,
+  make: /\b(?:crafts?|craft box|workshops?|library|story ?time|story|stories|storytelling|science|paint|painting|pottery|drawing|lego|coding|planetarium|space centre|discovery|explorers?|make your own|art club)\b/g,
+  food: /\b(?:ice cream|breakfast|brunch|pizza|cakes?|baking|hot chocolate|tea ?rooms?|afternoon tea|pick your own|cafe|food)\b/g,
+};
+/** The types an idea belongs to: what someone chose, or a best guess from its words. preset is for ready-made ideas. */
+export const typesOf = (idea, preset) => {
+  if (idea.types?.length || idea.edited?.includes('types')) return idea.types || [];
+  if (preset?.length) return preset;
+  if (idea.place === 'At home') return ['home'];
+  const words = (s) => (s || '').toLowerCase().replace(/é/g, 'e');
+  const hits = (re, s) => new Set(words(s).match(re) || []).size;
+  const scores = Object.entries(HINTS).map(([t, re]) => {
+    const name = hits(re, idea.name) * 3;
+    // Nearly everywhere has a café, so food only counts when it's in the name.
+    return [t, t === 'food' ? name : name + hits(re, idea.place) * 2 + hits(re, idea.blurb)];
+  }).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  return scores.filter(([, n], i) => i === 0 || (i === 1 && n >= 2)).map(([t]) => t);
+};

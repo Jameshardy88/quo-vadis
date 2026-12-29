@@ -10,6 +10,11 @@ Swipe, shortlist, plan a day, family settings, editing, photos, save and load a 
 - Favourites are listed with the longest since last time first. In Plan they sit with the shortlist, but drop to the bottom for three weeks after a visit.
 - **Simple ideas** (`public/simple.js`) is a ready-made list of everyday things to add, plus a quick way to add your own.
 
+## Done: types of day out
+
+- Eight types (`TYPES` in `public/logic.js`). **Plan** asks what you're in the mood for, and **Our list** can be narrowed to one type.
+- An idea can have up to three. What someone picks under **Edit these details** always wins. Then comes the ready-made list or the weekly search's answer. Otherwise `typesOf` guesses from the idea's words each time, so older ideas are sorted without changing them.
+
 ## Done: free weekly search
 
 Settings are on the Family page. The code is in `lib/search.mjs` (the run), `lib/web.mjs` (reading pages) and `lib/check.mjs` (checking facts).

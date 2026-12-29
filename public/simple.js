@@ -2,6 +2,14 @@
 // Each is: key, name, what it is, picture, then extras. "home" means no drive, "any" means it's always open.
 const it = (key, name, blurb, art, setting, more = {}) => ({ key, name, blurb, art, setting, ...more });
 const free = true, any = true, home = true;
+// The kind of day out, for the choices in Plan. Everything at home is "home" as well.
+const KIND = {
+  playground: 'active', woods: 'nature', puddles: 'nature', ducks: 'animals nature', bikes: 'active', picnic: 'nature food', football: 'active', kite: 'active nature', hunt: 'nature', geocache: 'nature active', birds: 'animals nature', river: 'nature', stars: 'nature', beach: 'nature', train: 'show',
+  swimming: 'active', softplay: 'active', bowling: 'active', trampoline: 'active', climbing: 'active', skating: 'active', minigolf: 'active', skatepark: 'active',
+  library: 'make', cinema: 'show', museum: 'museum', farm: 'animals', gardencentre: 'nature food', petshop: 'animals', charity: 'show', market: 'show food', pottery: 'make', grandparents: '',
+  hotchoc: 'food nature', icecream: 'food', breakfast: 'food', pizza: 'food make', baking: 'food make',
+  film: 'show', boardgames: '', den: 'make', crafts: 'make', treasure: 'active', disco: 'active', camp: 'nature', gardening: 'nature', science: 'make', show: 'show', lego: 'make',
+};
 export const SIMPLE = [
   ['Outdoors', [
     it('playground', 'Go to the playground', 'Swings, slides and climbing. Try one you haven\'t been to for a while.', 'swing', 'outdoor', { free, any }),
@@ -69,6 +77,7 @@ export const simpleIdea = (key) => {
   const s = SIMPLE.flatMap(([, l]) => l).find((x) => x.key === key);
   if (!s) return null;
   const { name, blurb, art, setting, ageMin = null, ageMax = null } = s;
-  return { name, blurb, art, setting, ageMin: ageMin ?? (ageMax == null ? null : 0), ageMax: ageMax ?? (ageMin == null ? null : 17),
+  const types = [...KIND[key].split(' '), s.home && 'home'].filter(Boolean);
+  return { name, blurb, art, setting, types, ageMin: ageMin ?? (ageMax == null ? null : 0), ageMax: ageMax ?? (ageMin == null ? null : 17),
     tickets: s.free ? [{ from: 0, to: 120, price: 0 }] : [], days: s.any ? [0, 1, 2, 3, 4, 5, 6] : null, driveUs: s.home ? 0 : null, place: s.home ? 'At home' : '' };
 };

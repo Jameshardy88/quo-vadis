@@ -1,9 +1,9 @@
-import { plus, gap, clock, costFor, ticketWords, suitsWho, atSchool, schoolDay, openOn, couldGo, driveMins, ageOn, lastWent, justDone } from './logic.js';
-import { SIMPLE } from './simple.js';
+import { plus, gap, clock, costFor, ticketWords, suitsWho, atSchool, schoolDay, openOn, couldGo, driveMins, ageOn, lastWent, justDone, TYPES, typesOf } from './logic.js';
+import { SIMPLE, simpleIdea } from './simple.js';
 
 const $=i=>document.getElementById(i);
 const h=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p){if(p[a]==null||p[a]===false)continue;if(a.startsWith('on'))e.addEventListener(a.slice(2),p[a]);else if(a==='class')e.className=p[a];else e.setAttribute(a,p[a]===true?'':p[a])}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
-const S={ideas:new Map(),ch:new Map(),fam:null,zone:'Europe/London',ready:false,tab:'deck',df:'all',lf:'yes',undo:null,day:{when:null,date:'',wx:'any',drive:999,cost:999,who:null}};
+const S={ideas:new Map(),ch:new Map(),fam:null,zone:'Europe/London',ready:false,tab:'deck',df:'all',lf:'yes',lt:'any',undo:null,day:{when:null,date:'',wx:'any',mood:[],drive:999,cost:999,who:null}};
 const uk=()=>{const c=clock(S.zone);return{d:c.day,t:c.time}};
 const FAM={adults:2,children:[],holidays:[],postcode:''};
 const fam=()=>S.fam||FAM;
@@ -16,6 +16,8 @@ const total=(i,kids)=>costFor(i,fam(),i.start>uk().d?i.start:uk().d,kids);
 const cost=(i,kids)=>{const n=total(i,kids);return n==null?'Check price':n===0?(i.url?'Free entry':'Free'):'About '+money(n)+(kids?'':' for us all')};
 const suitT=i=>{const c=fam().children;if(!c.length)return'';const w=suitsWho(i,c,uk().d);return w.length===c.length?(c.length===2?'Good for both':'Good for everyone'):w.length?'Best for '+list(w.map(x=>x.name)):'May not suit their ages yet'};
 const setting={indoor:'Indoors',outdoor:'Outdoors',both:'Indoors and out'};
+const kinds=(id,i)=>typesOf(i,id?.startsWith('simple-')?simpleIdea(id.slice(7))?.types:null);
+const typeT=t=>TYPES.find(([v])=>v===t)?.[1]||'';
 const over=i=>i.end&&i.end<uk().d;
 const flag=i=>{const t=uk().d;if(i.start&&i.start>t)return'Starts '+nice(i.start);if(i.end){const n=gap(t,i.end);return n===0?'Last day today':n<=14?`Ends in ${n} day${n===1?'':'s'}`:'Until '+nice(i.end)}return''};
 const say=(m)=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(say.x);say.x=setTimeout(()=>t.hidden=true,3500)};
@@ -85,7 +87,9 @@ const drawDeck=()=>{chips($('deckF'),DF.filter(([v])=>v!=='all4'||fam().children
 const went=id=>lastWent(S.ch.get(id)?.last,uk().d);
 const item=(id,i,note,kids)=>h('button',{class:'item',onclick:()=>detail(id)},pic(i),h('span',{class:'b'},h('h3',{},i.name),h('small',{},[i.place,driveT(i).replace('About','about')].filter(Boolean).join(', ')),h('span',{class:'k'},cost(i,kids)),(note||flag(i))?h('small',{},note||flag(i)):null));
 const drawList=()=>{chips($('listF'),LF.map(([v,t])=>[v,`${t} (${[...S.ideas].filter(([id])=>state(id)===v).length})`]),S.lf,v=>{S.lf=v;draw()});
- const l=[...S.ideas].filter(([id])=>state(id)===S.lf).sort(([m,a],[n,b])=>(over(a)?1:0)-(over(b)?1:0)||(S.lf==='fav'?(S.ch.get(m).last||'').localeCompare(S.ch.get(n).last||''):0)||(a.end||'9').localeCompare(b.end||'9')||(drive(a)??999)-(drive(b)??999));
+ const inList=[...S.ideas].filter(([id])=>state(id)===S.lf),got=TYPES.filter(([t])=>inList.some(([id,i])=>kinds(id,i).includes(t))),lt=got.some(([t])=>t===S.lt)?S.lt:'any';
+ $('listT').hidden=got.length<2;chips($('listT'),[['any','Any type'],...got],lt,v=>{S.lt=v;draw()});
+ const l=inList.filter(([id,i])=>lt==='any'||kinds(id,i).includes(lt)).sort(([m,a],[n,b])=>(over(a)?1:0)-(over(b)?1:0)||(S.lf==='fav'?(S.ch.get(m).last||'').localeCompare(S.ch.get(n).last||''):0)||(a.end||'9').localeCompare(b.end||'9')||(drive(a)??999)-(drive(b)??999));
  const R={love:'Loved it',ok:'It was OK',never:'Not again'};
  $('list').replaceChildren(...(l.length?l.map(([id,i])=>item(id,i,over(i)?'This has finished':S.lf==='fav'?went(id)||'Not done since you added it':S.lf==='been'?[R[S.ch.get(id).rate],went(id)].filter(Boolean).join('. '):'')):[h('div',{class:'empty'},h('h2',{},'Nothing here yet'),h('p',{},S.lf==='yes'?'Swipe yes on something and it will wait for you here.':S.lf==='fav'?'Tap Simple ideas for everyday things to do, or open any idea and tap Do again.':'Ideas will show up here as you sort them.'))]))};
 
@@ -97,24 +101,25 @@ const drawDay=()=>{const D=S.day,t=uk(),F=fam();if(!D.when)D.when=t.t>='15:00'?'
  // On a school day we start with only the children who aren't at school.
  const def=F.children.map((_,n)=>n).filter(n=>!school||!pupils.includes(F.children[n])),who=D.who??def,kids=who.map(n=>F.children[n]).filter(Boolean);
  chips($('fWhen'),[['today','Today'],['tom','Tomorrow'],['pick','Pick a date']],D.when,upd('when'));$('fDate').hidden=D.when!=='pick';$('fDate').min=t.d;if($('fDate').value!==D.date)$('fDate').value=D.date;
+ $('fMood').replaceChildren(...[['','Anything'],...TYPES].map(([t,w])=>h('button',{class:'pill','aria-pressed':String(t?D.mood.includes(t):!D.mood.length),onclick:()=>{D.mood=!t?[]:D.mood.includes(t)?D.mood.filter(x=>x!==t):[...D.mood,t];draw()}},w)));
  chips($('fWx'),[['any','Either'],['in','Indoors'],['out','Outdoors']],D.wx,upd('wx'));chips($('fDrive'),[[20,'20 mins'],[35,'35 mins'],[60,'1 hour'],[999,'Any']],D.drive,upd('drive'));
  chips($('fCost'),[[0,'Free'],[25,'£25'],[50,'£50'],[999,'Any']],D.cost,upd('cost'));
  $('fWho').parentElement.hidden=!F.children.length;
  $('fWho').replaceChildren(...F.children.map((c,n)=>h('button',{class:'pill','aria-pressed':String(who.includes(n)),onclick:()=>{D.who=who.includes(n)?who.filter(x=>x!==n):[...who,n].sort();draw()}},c.name)),
   ...(school&&pupils.length?[h('p',{class:'small',style:'flex-basis:100%;margin:0'},`It's a school day for ${list(pupils.map(c=>c.name))}.`)]:[]));
  const l=[...S.ideas].map(([id,i])=>({id,i,s:state(id),o:openOn(i,d,{day:t.d,time:t.t},drive(i)),k:suitsWho(i,kids,d).length,c:total(i,kids)}))
- .filter(({id,i,s,o,k,c})=>o!=='no'&&s!=='no'&&S.ch.get(id)?.rate!=='never'&&(D.wx==='any'||i.setting==='both'||i.setting===(D.wx==='in'?'indoor':'outdoor'))&&(D.drive===999||(drive(i)==null?s==='fav':drive(i)<=D.drive))&&(D.cost===999||c!=null&&c<=D.cost)&&(!kids.length||k))
+ .filter(({id,i,s,o,k,c})=>o!=='no'&&s!=='no'&&S.ch.get(id)?.rate!=='never'&&(!D.mood.length||kinds(id,i).some(x=>D.mood.includes(x)))&&(D.wx==='any'||i.setting==='both'||i.setting===(D.wx==='in'?'indoor':'outdoor'))&&(D.drive===999||(drive(i)==null?s==='fav':drive(i)<=D.drive))&&(D.cost===999||c!=null&&c<=D.cost)&&(!kids.length||k))
  .sort((a,b)=>{const k=x=>(['yes','fav'].includes(x.s)?0:4)+(justDone(S.ch.get(x.id)?.last,d)?8:0)+(x.k<kids.length?2:0)+(x.o==='check'?1:0);return k(a)-k(b)||(drive(a.i)??999)-(drive(b.i)??999)});
  $('dayN').textContent=S.ready?`${l.length} idea${l.length===1?'':'s'} for ${nice(d)}`:'Getting your ideas';
  $('dayL').replaceChildren(...l.map(({id,i,s,o})=>item(id,i,[s==='yes'?'On your shortlist':s==='fav'?'A favourite':'',went(id),o==='check'?'Check it\'s open that day':'',i.end&&gap(t.d,i.end)<=14?flag(i):''].filter(Boolean).join('. ')||suitT(i),kids.length===F.children.length?undefined:kids)),
- ...(l.length||!S.ready?[]:[h('div',{class:'empty'},h('h2',{},'Nothing fits'),h('p',{},d===t.d?'It may be too late in the day. Try tomorrow, or a longer drive.':'Try a longer drive or a bigger budget.'))]))};
+ ...(l.length||!S.ready?[]:[h('div',{class:'empty'},h('h2',{},'Nothing fits'),h('p',{},d===t.d&&!D.mood.length?'It may be too late in the day. Try tomorrow, or a longer drive.':D.mood.length?'Nothing of that type fits. Try Anything, a longer drive or a bigger budget.':'Try a longer drive or a bigger budget.'))]))};
 
 // ---------- details, edit, add
 const dlg=$('dlg');dlg.addEventListener('close',()=>dlg.replaceChildren());
 const show=(...k)=>{dlg.replaceChildren(...k);if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
 const shut=()=>dlg.close();
 const detail=id=>{const i=S.ideas.get(id);if(!i)return;const s=state(id),f=flag(i);
- const rows=[['Price for us',[cost(i),i.priceUs==null?ticketWords(i):'',i.priceNote].filter(Boolean).join('. ')],['Times',i.hours],['When',i.end?(i.start?nice(i.start)+' to ':'Until ')+nice(i.end):''],['Who for',[suitT(i),i.ageMin!=null&&i.ageMax!=null&&(i.ageMin>0||i.ageMax<17)?`ages ${i.ageMin} to ${i.ageMax}`:''].filter(Boolean).join(', ')],['Drive',driveT(i)],['Booking',i.book],['Parking',i.parking],['Pushchair',i.buggy],['Toilets',i.toilets],['Baby changing',i.change],['Food',i.food],['Good to know',i.tip],['Our notes',i.notes]];
+ const rows=[['Price for us',[cost(i),i.priceUs==null?ticketWords(i):'',i.priceNote].filter(Boolean).join('. ')],['Times',i.hours],['When',i.end?(i.start?nice(i.start)+' to ':'Until ')+nice(i.end):''],['Type',kinds(id,i).map(typeT).join(', ')],['Who for',[suitT(i),i.ageMin!=null&&i.ageMax!=null&&(i.ageMin>0||i.ageMax<17)?`ages ${i.ageMin} to ${i.ageMax}`:''].filter(Boolean).join(', ')],['Drive',driveT(i)],['Booking',i.book],['Parking',i.parking],['Pushchair',i.buggy],['Toilets',i.toilets],['Baby changing',i.change],['Food',i.food],['Good to know',i.tip],['Our notes',i.notes]];
  const opt=['Booking','Pushchair','Toilets','Baby changing','Food'];
  const set=(v,x)=>async()=>{if(await choose(id,v,x))detail(id)};const c=S.ch.get(id);
  const fav=s==='fav',keep={...(c?.rate&&c.rate!=='never'?{rate:c.rate}:{})},day=h('input',{type:'date',max:uk().d,'aria-label':'Last done',style:'width:auto'});day.value=c?.last||'';
@@ -134,15 +139,17 @@ const detail=id=>{const i=S.ideas.get(id);if(!i)return;const s=state(id),f=flag(
 const F=[['name','Name','text'],['place','Where','text'],['blurb','What it is','area'],['url','Website link (starts https://)','url'],['priceUs','Total price for us, in £ (blank to work it out from the ticket prices)','number'],['priceNote','Price notes','text'],['hours','Times','text'],['start','Starts on (if limited)','date'],['end','Ends on (if limited)','date'],['postcode','Postcode (for the drive time)','text'],['driveUs','Drive in minutes (blank to estimate it)','number'],['setting','Indoors or out','sel',setting],['ageMin','Good from age','number'],['ageMax','Good up to age','number'],['book','Booking','text'],['parking','Parking','text'],['buggy','Pushchair','text'],['toilets','Toilets','text'],['change','Baby changing','text'],['food','Food','text'],['notes','Our notes','area']];
 const edit=id=>{const i=id?S.ideas.get(id):{setting:'both'};if(!i)return;const v=i;
  const inp=([k,l,t,o])=>{const e=t==='area'?h('textarea',{id:'f-'+k,rows:3}):t==='sel'?h('select',{id:'f-'+k},Object.entries(o).map(([a,b])=>h('option',{value:a},b))):h('input',{id:'f-'+k,type:t,...(t==='number'?{min:0,step:k==='priceUs'?'0.01':'1',inputmode:'decimal'}:{}),...(k==='name'?{required:true}:{})});e.value=v[k]??'';return h('div',{class:'fld'},h('label',{for:'f-'+k},l),e)};
+ let types=id?kinds(id,i):[],typed=false;
+ const typeBox=h('div',{class:'fld'},h('span',{},'Type of day out (up to 3)'),h('div',{class:'row'},TYPES.map(([t,w])=>{const b=h('button',{type:'button',class:'pill','aria-pressed':String(types.includes(t)),onclick:()=>{const on=types.includes(t);if(!on&&types.length>2){say('You can choose up to 3.');return}types=on?types.filter(x=>x!==t):[...types,t];typed=true;b.setAttribute('aria-pressed',String(!on))}},w);return b})),id?null:h('p',{class:'small',style:'margin:6px 0 0'},'Leave this blank and we\'ll work it out from the name.'));
  const file=h('input',{type:'file',accept:'image/*',id:'f-photo'});
  const read=()=>Object.fromEntries(F.map(([k])=>[k,$('f-'+k).value]));
  const form=h('form',{novalidate:true,class:'wrap'},h('div',{class:'head'},h('h2',{style:'font-size:28px'},id?'Edit details':'Add an idea'),h('button',{type:'button',class:'pill',onclick:()=>id?detail(id):shut()},'Cancel')),
- id?h('p',{class:'small'},'Anything you change here is kept. The weekly search won\'t overwrite it.'):null,F.map(inp),h('div',{class:'fld'},h('label',{for:'f-photo'},'Photo'),file),h('button',{class:'big',type:'submit'},'Save'));
+ id?h('p',{class:'small'},'Anything you change here is kept. The weekly search won\'t overwrite it.'):null,F.flatMap(f=>f[0]==='ageMin'?[typeBox,inp(f)]:[inp(f)]),h('div',{class:'fld'},h('label',{for:'f-photo'},'Photo'),file),h('button',{class:'big',type:'submit'},'Save'));
  form.addEventListener('submit',async e=>{e.preventDefault();const r=read(),b=form.querySelector('.big');if(!r.name.trim()){say('It needs a name.');$('f-name').focus();return}if(r.url&&!safe(r.url)){say('The link needs to start with https:// or http://');$('f-url').focus();return}if(r.start&&r.end&&r.end<r.start){say('The end date is before the start date.');return}
  const out={};for(const[k,,t]of F)out[k]=t==='number'?(r[k]===''?null:Number(r[k])):r[k].trim();b.disabled=true;b.textContent='Saving';
  const ok=await save(async()=>{if(file.files[0])out.photo=(await call('POST','photos',await shrink(file.files[0]))).photo;
- if(id){const p=Object.fromEntries(Object.entries(out).filter(([k,x])=>(x??'')!==(i[k]??'')));if(Object.keys(p).length)await call('PATCH','ideas/'+id,p)}
- else await call('POST','ideas',Object.fromEntries(Object.entries(out).filter(([,x])=>x!==''&&x!=null)));await load()});
+ if(id){const p=Object.fromEntries(Object.entries(out).filter(([k,x])=>(x??'')!==(i[k]??'')));if(typed)p.types=types;if(Object.keys(p).length)await call('PATCH','ideas/'+id,p)}
+ else await call('POST','ideas',{...Object.fromEntries(Object.entries(out).filter(([,x])=>x!==''&&x!=null)),...(types.length?{types}:{})});await load()});
  b.disabled=false;b.textContent='Save';if(ok){topKey='';draw();say(id?'Saved':'Added to your shortlist');id?detail(id):shut()}});
  show(form)};
 const shrink=async f=>{try{const b=await createImageBitmap(f),s=Math.min(1,1200/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch{return f}};
